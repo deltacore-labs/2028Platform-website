@@ -327,7 +327,7 @@ export function AnnouncementsPage() {
                     <span className={`text-[11px] font-semibold tracking-[0.8px] uppercase px-2 py-0.5 rounded-pill ${isArchived ? 'bg-gray-100 text-gray-500' : priorityBadge[a.priority]}`}>
                       {priorityLabel[a.priority]}
                     </span>
-                    {a.requiresAcknowledgment && (
+                    {canManage && a.requiresAcknowledgment && (
                       <span className="inline-flex items-center gap-1 rounded-pill bg-green-100 text-green-800 text-[11px] font-semibold tracking-[0.8px] uppercase px-2 py-0.5">
                         ✓ {a.acknowledgmentCount ?? 0} Bestätigungen
                       </span>

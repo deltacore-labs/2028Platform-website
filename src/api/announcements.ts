@@ -8,7 +8,7 @@ export const fetchAnnouncements = (includeArchived = false, includeManaged = fal
   const query = params.toString()
   return apiClient
     .get<{ announcements: Announcement[] }>(`/v1/announcements${query ? `?${query}` : ''}`)
-    .then(r => [...r.data.announcements].sort((a, b) => b.createdAt - a.createdAt))
+    .then(r => [...(r.data.announcements ?? [])].sort((a, b) => b.createdAt - a.createdAt))
 }
 
 export const createAnnouncement = (payload: {
