@@ -4,7 +4,7 @@ import { fetchAnnouncements, createAnnouncement, deleteAnnouncement, archiveAnno
 import { fetchGroups } from '../api/groups'
 import { fetchTags } from '../api/tags'
 import { useAuth } from '../context/AuthContext'
-import type { Announcement, AnnouncementPriority } from '../types'
+import type { Announcement, AnnouncementPriority, UserRole } from '../types'
 
 const priorityAccent: Record<AnnouncementPriority, string> = {
   info: 'border-l-2 border-[#a8c8e8]',
@@ -32,6 +32,14 @@ export function AnnouncementsPage() {
   const [priority, setPriority] = useState<AnnouncementPriority>('info')
   const [targetGroupIds, setTargetGroupIds] = useState<string[]>([])
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
+  const [requiresAck, setRequiresAck] = useState(false)
+  const [ackTargetRoles, setAckTargetRoles] = useState<UserRole[]>([])
+  const ACK_ROLES: UserRole[] = ['leader', 'miniteam', 'malteser']
+  const ROLE_LABELS: Record<string, string> = {
+    leader: 'Leiter',
+    miniteam: 'Miniteam',
+    malteser: 'Malteser',
+  }
   const [filterPriority, setFilterPriority] = useState<AnnouncementPriority | ''>('')
   const [search, setSearch] = useState('')
   const [showArchived, setShowArchived] = useState(false)
@@ -59,6 +67,8 @@ export function AnnouncementsPage() {
         targetGroupIds,
         targetRoles: [],
         targetTagIds: selectedTagIds.length > 0 ? selectedTagIds : undefined,
+        requiresAcknowledgment: requiresAck || undefined,
+        acknowledgmentTargetRoles: requiresAck ? ackTargetRoles : undefined,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['announcements'] })
@@ -66,6 +76,8 @@ export function AnnouncementsPage() {
       setPriority('info')
       setTargetGroupIds([])
       setSelectedTagIds([])
+      setRequiresAck(false)
+      setAckTargetRoles([])
       setShowForm(false)
     },
   })
@@ -154,6 +166,42 @@ export function AnnouncementsPage() {
                 <option value="critical">Kritisch</option>
               </select>
             </div>
+
+            <div className="flex items-center gap-3">
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input
+                  type="checkbox"
+                  className="sr-only peer"
+                  checked={requiresAck}
+                  onChange={e => setRequiresAck(e.target.checked)}
+                />
+                <div className="w-10 h-6 bg-hairline-strong peer-focus:outline-none rounded-full peer peer-checked:bg-ink transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4" />
+              </label>
+              <span className="text-sm text-ink">Rückmeldung erforderlich</span>
+            </div>
+
+            {requiresAck && (
+              <fieldset className="mt-2">
+                <legend className="text-sm font-medium text-ink mb-2">Rückmeldung von</legend>
+                <div className="flex flex-wrap gap-2">
+                  {ACK_ROLES.map(role => (
+                    <label key={role} className="flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        className="rounded"
+                        checked={ackTargetRoles.includes(role)}
+                        onChange={e =>
+                          setAckTargetRoles(prev =>
+                            e.target.checked ? [...prev, role] : prev.filter(r => r !== role),
+                          )
+                        }
+                      />
+                      <span className="text-sm text-ink">{ROLE_LABELS[role]}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
 
             {appUser?.role === 'miniteam' && groups.length > 0 && (
               <div>
