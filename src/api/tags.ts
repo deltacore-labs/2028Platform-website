@@ -12,7 +12,7 @@ export const createTag = (name: string) =>
     .then(r => r.data.tag)
 
 export const deleteTag = (tagId: string) =>
-  apiClient.delete(`/v1/tags/${tagId}`)
+  apiClient.delete(`/v1/tags/${tagId}`).then(r => r.data)
 
 export const assignTagsToUser = (uid: string, tagIds: string[]) =>
-  apiClient.put(`/v1/users/${uid}/tags`, { tagIds })
+  apiClient.put(`/v1/users/${uid}/tags`, { tag_ids: tagIds }).then(r => r.data)
