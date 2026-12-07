@@ -15,6 +15,7 @@ export const createAnnouncement = (payload: {
   priority: AnnouncementPriority
   targetGroupIds: string[]
   targetRoles: UserRole[]
+  targetTagIds?: string[]
   requiresAcknowledgment?: boolean
   acknowledgmentTargetRoles?: UserRole[]
 }) =>
@@ -24,6 +25,9 @@ export const createAnnouncement = (payload: {
       priority: payload.priority,
       target_group_ids: payload.targetGroupIds,
       target_roles: payload.targetRoles,
+      ...(payload.targetTagIds !== undefined && {
+        target_tag_ids: payload.targetTagIds,
+      }),
       ...(payload.requiresAcknowledgment !== undefined && {
         requires_acknowledgment: payload.requiresAcknowledgment,
       }),

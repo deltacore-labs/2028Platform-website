@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { fetchAnnouncements, createAnnouncement, deleteAnnouncement, archiveAnnouncement, unarchiveAnnouncement } from '../api/announcements'
 import { fetchGroups } from '../api/groups'
+import { fetchTags } from '../api/tags'
 import { useAuth } from '../context/AuthContext'
 import type { Announcement, AnnouncementPriority } from '../types'
 
@@ -30,6 +31,7 @@ export function AnnouncementsPage() {
   const [text, setText] = useState('')
   const [priority, setPriority] = useState<AnnouncementPriority>('info')
   const [targetGroupIds, setTargetGroupIds] = useState<string[]>([])
+  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
   const [filterPriority, setFilterPriority] = useState<AnnouncementPriority | ''>('')
   const [search, setSearch] = useState('')
   const [showArchived, setShowArchived] = useState(false)
@@ -47,14 +49,23 @@ export function AnnouncementsPage() {
     enabled: appUser?.role === 'miniteam',
   })
 
+  const { data: allTags = [] } = useQuery({ queryKey: ['tags'], queryFn: fetchTags })
+
   const createMutation = useMutation({
     mutationFn: () =>
-      createAnnouncement({ text, priority, targetGroupIds, targetRoles: [] }),
+      createAnnouncement({
+        text,
+        priority,
+        targetGroupIds,
+        targetRoles: [],
+        targetTagIds: selectedTagIds.length > 0 ? selectedTagIds : undefined,
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['announcements'] })
       setText('')
       setPriority('info')
       setTargetGroupIds([])
+      setSelectedTagIds([])
       setShowForm(false)
     },
   })
@@ -164,6 +175,32 @@ export function AnnouncementsPage() {
                       />
                       {g.name}
                     </label>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {allTags.length > 0 && (
+              <div>
+                <label className="block text-[13px] font-medium text-body mb-2">
+                  Tags <span className="text-muted font-normal">(leer = alle)</span>
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {allTags.map(tag => (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      onClick={() => setSelectedTagIds(prev =>
+                        prev.includes(tag.id) ? prev.filter(id => id !== tag.id) : [...prev, tag.id]
+                      )}
+                      className={`rounded-full text-sm px-3 py-1 border transition-colors ${
+                        selectedTagIds.includes(tag.id)
+                          ? 'bg-ink text-canvas border-ink'
+                          : 'border-hairline-strong text-muted hover:border-ink hover:text-ink'
+                      }`}
+                    >
+                      {tag.name}
+                    </button>
                   ))}
                 </div>
               </div>
