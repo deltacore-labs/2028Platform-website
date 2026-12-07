@@ -3,8 +3,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { fetchAllUsers, updateUserRole, updateUserGroup, updateUserDiocese, updateUserName, createUser, deleteUser, setUserBlocked, setUserContactVisibility, resetUserPassword } from '../api/users'
 import { fetchGroups } from '../api/groups'
 import { fetchDioceses } from '../api/dioceses'
+import { fetchTags, createTag, deleteTag, assignTagsToUser } from '../api/tags'
 import { useAuth } from '../context/AuthContext'
-import type { AppUser, UserRole } from '../types'
+import type { AppUser, UserRole, Tag } from '../types'
 
 const roleLabel: Record<UserRole, string> = {
   participant: 'Teilnehmer/in',
@@ -23,6 +24,103 @@ const roleBadge: Record<UserRole, string> = {
 }
 
 const NO_DIOCESE = '__none__'
+
+interface TagEditModalProps {
+  user: AppUser
+  allTags: Tag[]
+  isAdmin: boolean
+  onSave: (tagIds: string[]) => void
+  onClose: () => void
+  onCreateTag: (name: string) => void
+}
+
+function TagEditModal({ user, allTags, isAdmin, onSave, onClose, onCreateTag }: TagEditModalProps) {
+  const [localTagIds, setLocalTagIds] = useState<string[]>(
+    () => user.tags?.map(t => t.id) ?? [],
+  )
+  const [newTagName, setNewTagName] = useState('')
+
+  function toggleTag(id: string) {
+    setLocalTagIds(prev =>
+      prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id],
+    )
+  }
+
+  function handleCreateTag() {
+    const trimmed = newTagName.trim()
+    if (trimmed.length < 1) return
+    onCreateTag(trimmed)
+    setNewTagName('')
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+      <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl">
+        <h3 className="font-display text-[18px] text-ink mb-1" style={{ fontWeight: 500 }}>
+          Tags bearbeiten
+        </h3>
+        <p className="text-muted text-[13px] mb-4">{user.name}</p>
+
+        <div className="flex flex-wrap gap-2 mb-4 min-h-[40px]">
+          {allTags.length === 0 && (
+            <p className="text-muted-soft text-[13px] italic">Noch keine Tags vorhanden.</p>
+          )}
+          {allTags.map(tag => {
+            const selected = localTagIds.includes(tag.id)
+            return (
+              <button
+                key={tag.id}
+                onClick={() => toggleTag(tag.id)}
+                className={`rounded-full text-[12px] font-medium px-3 py-1 transition-colors border ${
+                  selected
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : 'bg-blue-50 text-blue-700 border-blue-100 hover:border-blue-300'
+                }`}
+              >
+                {tag.name}
+              </button>
+            )
+          })}
+        </div>
+
+        {isAdmin && (
+          <div className="flex gap-2 mb-5">
+            <input
+              type="text"
+              placeholder="Neuer Tag…"
+              value={newTagName}
+              onChange={e => setNewTagName(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') handleCreateTag() }}
+              className="flex-1 bg-surface text-ink rounded-lg px-3 py-2 border border-hairline-strong text-[13px] focus:outline-none focus:border-ink transition-colors placeholder:text-muted-soft"
+            />
+            <button
+              onClick={handleCreateTag}
+              disabled={newTagName.trim().length < 1}
+              className="bg-ink-warm hover:bg-ink disabled:opacity-40 text-white text-[13px] font-medium px-3 py-2 rounded-lg transition-colors"
+            >
+              Anlegen
+            </button>
+          </div>
+        )}
+
+        <div className="flex gap-2 justify-end">
+          <button
+            onClick={onClose}
+            className="text-[14px] text-muted hover:text-ink px-4 py-2 rounded-lg border border-hairline-strong hover:border-ink transition-colors"
+          >
+            Abbrechen
+          </button>
+          <button
+            onClick={() => onSave(localTagIds)}
+            className="bg-ink-warm hover:bg-ink text-white text-[14px] font-medium px-4 py-2 rounded-lg transition-colors"
+          >
+            Speichern
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 function suggestMatrixUsername(email: string, name: string): string {
   const source = email.split('@')[0] || name
@@ -69,6 +167,8 @@ export function UsersPage() {
   const [resetSuccessUid, setResetSuccessUid] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
+  const [editingTagsUid, setEditingTagsUid] = useState<string | null>(null)
+
   const { data: users = [], isLoading, error } = useQuery({
     queryKey: ['users'],
     queryFn: fetchAllUsers,
@@ -83,6 +183,27 @@ export function UsersPage() {
     queryKey: ['dioceses'],
     queryFn: fetchDioceses,
     enabled: isAdmin,
+  })
+
+  const { data: allTags = [] } = useQuery({
+    queryKey: ['tags'],
+    queryFn: fetchTags,
+  })
+
+  const assignTagsMutation = useMutation({
+    mutationFn: ({ uid, tagIds }: { uid: string; tagIds: string[] }) =>
+      assignTagsToUser(uid, tagIds),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
+  })
+
+  const createTagMutation = useMutation({
+    mutationFn: (name: string) => createTag(name),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tags'] }),
+  })
+
+  const deleteTagMutation = useMutation({
+    mutationFn: (id: string) => deleteTag(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tags'] }),
   })
 
   const nameMutation = useMutation({
@@ -539,6 +660,7 @@ export function UsersPage() {
                 <th className="text-left px-5 py-3 text-[11px] font-semibold tracking-[0.8px] uppercase text-muted">Bistum</th>
               )}
               <th className="text-left px-5 py-3 text-[11px] font-semibold tracking-[0.8px] uppercase text-muted">Kontakte</th>
+              <th className="text-left px-4 py-3 text-[11px] font-semibold tracking-[0.8px] uppercase text-muted">Tags</th>
               <th className="text-left px-5 py-3 text-[11px] font-semibold tracking-[0.8px] uppercase text-muted">Aktionen</th>
             </tr>
           </thead>
@@ -741,6 +863,23 @@ export function UsersPage() {
                     <span className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${u.showInContacts ? 'translate-x-6' : 'translate-x-1'}`} />
                   </button>
                 </td>
+                <td className="px-4 py-3 text-sm">
+                  <div className="flex flex-wrap gap-1">
+                    {u.tags?.map(t => (
+                      <span key={t.id} className="rounded-full bg-blue-100 text-blue-800 text-[11px] font-medium px-2 py-0.5">
+                        {t.name}
+                      </span>
+                    ))}
+                    {(appUser?.role === 'miniteam' || appUser?.role === 'admin') && (
+                      <button
+                        onClick={() => setEditingTagsUid(u.uid)}
+                        className="rounded-full border border-hairline-strong text-muted text-[11px] px-2 py-0.5 hover:border-ink hover:text-ink transition-colors"
+                      >
+                        +
+                      </button>
+                    )}
+                  </div>
+                </td>
                 <td className="px-5 py-3.5">
                   <div className="flex gap-1.5">
                     {/* Reset password */}
@@ -801,7 +940,7 @@ export function UsersPage() {
             ))}
             {filtered.length === 0 && !isLoading && (
               <tr>
-                <td colSpan={isAdmin ? 6 : 5} className="px-5 py-6 text-muted text-[14px] text-center">
+                <td colSpan={isAdmin ? 7 : 6} className="px-5 py-6 text-muted text-[14px] text-center">
                   Keine Nutzenden gefunden.
                 </td>
               </tr>
@@ -822,6 +961,26 @@ export function UsersPage() {
           </button>
         </div>
       )}
+
+      {editingTagsUid && (() => {
+        const user = users.find(u => u.uid === editingTagsUid)
+        if (!user) return null
+        return (
+          <TagEditModal
+            user={user}
+            allTags={allTags}
+            isAdmin={isAdmin}
+            onSave={(tagIds) => {
+              assignTagsMutation.mutate(
+                { uid: editingTagsUid, tagIds },
+                { onSuccess: () => setEditingTagsUid(null) },
+              )
+            }}
+            onClose={() => setEditingTagsUid(null)}
+            onCreateTag={(name) => createTagMutation.mutate(name)}
+          />
+        )
+      })()}
     </div>
   )
 }
