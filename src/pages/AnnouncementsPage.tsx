@@ -24,6 +24,14 @@ const priorityLabel: Record<AnnouncementPriority, string> = {
   critical: 'Kritisch',
 }
 
+const ACK_ROLES: UserRole[] = ['leader', 'miniteam', 'malteser']
+
+const ROLE_LABELS: Partial<Record<UserRole, string>> = {
+  leader: 'Leiter',
+  miniteam: 'Miniteam',
+  malteser: 'Malteser',
+}
+
 export function AnnouncementsPage() {
   const { appUser } = useAuth()
   const queryClient = useQueryClient()
@@ -34,12 +42,6 @@ export function AnnouncementsPage() {
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
   const [requiresAck, setRequiresAck] = useState(false)
   const [ackTargetRoles, setAckTargetRoles] = useState<UserRole[]>([])
-  const ACK_ROLES: UserRole[] = ['leader', 'miniteam', 'malteser']
-  const ROLE_LABELS: Record<string, string> = {
-    leader: 'Leiter',
-    miniteam: 'Miniteam',
-    malteser: 'Malteser',
-  }
   const [filterPriority, setFilterPriority] = useState<AnnouncementPriority | ''>('')
   const [search, setSearch] = useState('')
   const [showArchived, setShowArchived] = useState(false)
@@ -67,7 +69,7 @@ export function AnnouncementsPage() {
         targetGroupIds,
         targetRoles: [],
         targetTagIds: selectedTagIds.length > 0 ? selectedTagIds : undefined,
-        requiresAcknowledgment: requiresAck || undefined,
+        requiresAcknowledgment: requiresAck ? true : undefined,
         acknowledgmentTargetRoles: requiresAck ? ackTargetRoles : undefined,
       }),
     onSuccess: () => {
@@ -167,18 +169,18 @@ export function AnnouncementsPage() {
               </select>
             </div>
 
-            <div className="flex items-center gap-3">
-              <label className="relative inline-flex items-center cursor-pointer">
+            <label className="flex items-center gap-3 cursor-pointer">
+              <div className="relative inline-flex items-center">
                 <input
                   type="checkbox"
                   className="sr-only peer"
                   checked={requiresAck}
                   onChange={e => setRequiresAck(e.target.checked)}
                 />
-                <div className="w-10 h-6 bg-hairline-strong peer-focus:outline-none rounded-full peer peer-checked:bg-ink transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4" />
-              </label>
+                <div className="w-10 h-6 bg-hairline-strong peer-focus-visible:ring-2 peer-focus-visible:ring-offset-1 peer-focus-visible:ring-ink rounded-full peer-checked:bg-ink transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4" />
+              </div>
               <span className="text-sm text-ink">Rückmeldung erforderlich</span>
-            </div>
+            </label>
 
             {requiresAck && (
               <fieldset className="mt-2">
