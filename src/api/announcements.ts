@@ -15,6 +15,8 @@ export const createAnnouncement = (payload: {
   priority: AnnouncementPriority
   targetGroupIds: string[]
   targetRoles: UserRole[]
+  requiresAcknowledgment?: boolean
+  acknowledgmentTargetRoles?: UserRole[]
 }) =>
   apiClient
     .post<Announcement>('/v1/announcements', {
@@ -22,6 +24,12 @@ export const createAnnouncement = (payload: {
       priority: payload.priority,
       target_group_ids: payload.targetGroupIds,
       target_roles: payload.targetRoles,
+      ...(payload.requiresAcknowledgment !== undefined && {
+        requires_acknowledgment: payload.requiresAcknowledgment,
+      }),
+      ...(payload.acknowledgmentTargetRoles !== undefined && {
+        acknowledgment_target_roles: payload.acknowledgmentTargetRoles,
+      }),
     })
     .then(r => r.data)
 
