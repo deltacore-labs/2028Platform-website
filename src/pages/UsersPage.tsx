@@ -4,11 +4,8 @@ import { fetchAllUsers, updateUserRole, updateUserGroup, updateUserDiocese, upda
 import { fetchGroups } from '../api/groups'
 import { fetchDioceses } from '../api/dioceses'
 import { fetchTags, createTag, deleteTag, assignTagsToUser } from '../api/tags'
-import type { Tag } from '../api/tags'
 import { useAuth } from '../context/AuthContext'
-import type { AppUser, UserRole } from '../types'
-
-type AppUserWithTags = AppUser & { tags?: Tag[] }
+import type { AppUser, UserRole, Tag } from '../types'
 
 const roleLabel: Record<UserRole, string> = {
   participant: 'Teilnehmer/in',
@@ -29,7 +26,7 @@ const roleBadge: Record<UserRole, string> = {
 const NO_DIOCESE = '__none__'
 
 interface TagEditModalProps {
-  user: AppUserWithTags
+  user: AppUser
   allTags: Tag[]
   isAdmin: boolean
   onSave: (tagIds: string[]) => void
@@ -172,7 +169,7 @@ export function UsersPage() {
 
   const [editingTagsUid, setEditingTagsUid] = useState<string | null>(null)
 
-  const { data: users = [] as AppUserWithTags[], isLoading, error } = useQuery<AppUserWithTags[]>({
+  const { data: users = [] as AppUser[], isLoading, error } = useQuery<AppUser[]>({
     queryKey: ['users'],
     queryFn: fetchAllUsers,
   })
@@ -213,8 +210,8 @@ export function UsersPage() {
     mutationFn: ({ uid, name }: { uid: string; name: string }) => updateUserName(uid, name),
     onMutate: async ({ uid, name }) => {
       await queryClient.cancelQueries({ queryKey: ['users'] })
-      const previous = queryClient.getQueryData<AppUserWithTags[]>(['users'])
-      queryClient.setQueryData<AppUserWithTags[]>(['users'], current =>
+      const previous = queryClient.getQueryData<AppUser[]>(['users'])
+      queryClient.setQueryData<AppUser[]>(['users'], current =>
         current?.map(user => user.uid === uid ? { ...user, name } : user),
       )
       setEditingNameUid(null)
@@ -231,8 +228,8 @@ export function UsersPage() {
     mutationFn: ({ uid, role }: { uid: string; role: UserRole }) => updateUserRole(uid, role),
     onMutate: async ({ uid, role }) => {
       await queryClient.cancelQueries({ queryKey: ['users'] })
-      const previous = queryClient.getQueryData<AppUserWithTags[]>(['users'])
-      queryClient.setQueryData<AppUserWithTags[]>(['users'], current =>
+      const previous = queryClient.getQueryData<AppUser[]>(['users'])
+      queryClient.setQueryData<AppUser[]>(['users'], current =>
         current?.map(user => user.uid === uid ? { ...user, role } : user),
       )
       return { previous }
@@ -249,8 +246,8 @@ export function UsersPage() {
       updateUserGroup(uid, groupId),
     onMutate: async ({ uid, groupId }) => {
       await queryClient.cancelQueries({ queryKey: ['users'] })
-      const previous = queryClient.getQueryData<AppUserWithTags[]>(['users'])
-      queryClient.setQueryData<AppUserWithTags[]>(['users'], current =>
+      const previous = queryClient.getQueryData<AppUser[]>(['users'])
+      queryClient.setQueryData<AppUser[]>(['users'], current =>
         current?.map(user => user.uid === uid ? { ...user, groupId } : user),
       )
       return { previous }
@@ -267,8 +264,8 @@ export function UsersPage() {
       updateUserDiocese(uid, dioceseId),
     onMutate: async ({ uid, dioceseId }) => {
       await queryClient.cancelQueries({ queryKey: ['users'] })
-      const previous = queryClient.getQueryData<AppUserWithTags[]>(['users'])
-      queryClient.setQueryData<AppUserWithTags[]>(['users'], current =>
+      const previous = queryClient.getQueryData<AppUser[]>(['users'])
+      queryClient.setQueryData<AppUser[]>(['users'], current =>
         current?.map(user => user.uid === uid ? { ...user, dioceseId } : user),
       )
       return { previous }
@@ -285,9 +282,9 @@ export function UsersPage() {
       createUser(name, email, role, matrixUsername),
     onMutate: async variables => {
       await queryClient.cancelQueries({ queryKey: ['users'] })
-      const previous = queryClient.getQueryData<AppUserWithTags[]>(['users'])
+      const previous = queryClient.getQueryData<AppUser[]>(['users'])
       const optimisticUid = `optimistic-${Date.now()}`
-      const optimisticUser: AppUserWithTags = {
+      const optimisticUser: AppUser = {
         uid: optimisticUid,
         name: variables.name,
         role: variables.role,
@@ -305,7 +302,7 @@ export function UsersPage() {
         createdAt: '',
         updatedAt: '',
       }
-      queryClient.setQueryData<AppUserWithTags[]>(['users'], current => [...(current ?? []), optimisticUser])
+      queryClient.setQueryData<AppUser[]>(['users'], current => [...(current ?? []), optimisticUser])
       setNewName('')
       setNewEmail('')
       setNewRole('leader')
@@ -314,7 +311,7 @@ export function UsersPage() {
       return { previous, optimisticUid }
     },
     onSuccess: (data, variables, context) => {
-      queryClient.setQueryData<AppUserWithTags[]>(['users'], current => current?.map(user =>
+      queryClient.setQueryData<AppUser[]>(['users'], current => current?.map(user =>
         user.uid === context.optimisticUid
           ? {
               ...user,
@@ -353,8 +350,8 @@ export function UsersPage() {
     mutationFn: (uid: string) => deleteUser(uid),
     onMutate: async uid => {
       await queryClient.cancelQueries({ queryKey: ['users'] })
-      const previous = queryClient.getQueryData<AppUserWithTags[]>(['users'])
-      queryClient.setQueryData<AppUserWithTags[]>(['users'], current => current?.filter(user => user.uid !== uid))
+      const previous = queryClient.getQueryData<AppUser[]>(['users'])
+      queryClient.setQueryData<AppUser[]>(['users'], current => current?.filter(user => user.uid !== uid))
       setConfirmDeleteUid(null)
       return { previous }
     },
@@ -369,8 +366,8 @@ export function UsersPage() {
     mutationFn: ({ uid, blocked }: { uid: string; blocked: boolean }) => setUserBlocked(uid, blocked),
     onMutate: async ({ uid, blocked }) => {
       await queryClient.cancelQueries({ queryKey: ['users'] })
-      const previous = queryClient.getQueryData<AppUserWithTags[]>(['users'])
-      queryClient.setQueryData<AppUserWithTags[]>(['users'], current =>
+      const previous = queryClient.getQueryData<AppUser[]>(['users'])
+      queryClient.setQueryData<AppUser[]>(['users'], current =>
         current?.map(user => user.uid === uid ? { ...user, blocked: blocked ? 1 : 0 } : user),
       )
       return { previous }
@@ -387,8 +384,8 @@ export function UsersPage() {
       setUserContactVisibility(uid, visible),
     onMutate: async ({ uid, visible }) => {
       await queryClient.cancelQueries({ queryKey: ['users'] })
-      const previous = queryClient.getQueryData<AppUserWithTags[]>(['users'])
-      queryClient.setQueryData<AppUserWithTags[]>(['users'], current =>
+      const previous = queryClient.getQueryData<AppUser[]>(['users'])
+      queryClient.setQueryData<AppUser[]>(['users'], current =>
         current?.map(user => user.uid === uid ? { ...user, showInContacts: visible } : user),
       )
       return { previous }

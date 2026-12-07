@@ -193,7 +193,7 @@ export function AnnouncementsPage() {
                       onClick={() => setSelectedTagIds(prev =>
                         prev.includes(tag.id) ? prev.filter(id => id !== tag.id) : [...prev, tag.id]
                       )}
-                      className={`rounded-full text-sm px-3 py-1 border transition-colors ${
+                      className={`rounded-full text-[14px] px-3 py-1 border transition-colors ${
                         selectedTagIds.includes(tag.id)
                           ? 'bg-ink text-canvas border-ink'
                           : 'border-hairline-strong text-muted hover:border-ink hover:text-ink'

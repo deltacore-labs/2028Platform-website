@@ -1,12 +1,5 @@
 import { apiClient } from '../lib/api'
-
-export interface Tag {
-  id: string
-  name: string
-  dioceseId?: string
-  createdBy: string
-  createdAt: string
-}
+import type { Tag } from '../types'
 
 export const fetchTags = () =>
   apiClient

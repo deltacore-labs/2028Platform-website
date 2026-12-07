@@ -5,6 +5,14 @@ export type EmergencyType = 'emergency' | 'lost' | 'unwell'
 export type EmergencySubtype = 'heat' | 'injury' | 'nausea'
 export type EmergencyStatus = 'open' | 'in_progress' | 'resolved'
 
+export interface Tag {
+  id: string
+  name: string
+  dioceseId?: string
+  createdBy: string
+  createdAt: string
+}
+
 export interface AppUser {
   uid: string
   name: string
@@ -22,6 +30,7 @@ export interface AppUser {
   lastSeenAt: number | null
   createdAt: string
   updatedAt: string
+  tags?: Tag[]
 }
 
 export interface Group {
@@ -62,6 +71,8 @@ export interface Announcement {
   createdAt: number
   isRead: boolean
   archivedAt: number | null
+  targetTagIds?: string[]
+  targetTags?: Tag[]
   requiresAcknowledgment?: boolean
   acknowledgmentTargetRoles?: UserRole[]
   acknowledgmentCount?: number
