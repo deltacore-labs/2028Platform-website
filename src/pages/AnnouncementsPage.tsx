@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { fetchAnnouncements, createAnnouncement, deleteAnnouncement, archiveAnnouncement, unarchiveAnnouncement } from '../api/announcements'
 import { fetchGroups } from '../api/groups'
+import { fetchTags } from '../api/tags'
 import { useAuth } from '../context/AuthContext'
-import type { Announcement, AnnouncementPriority } from '../types'
+import type { Announcement, AnnouncementPriority, UserRole } from '../types'
 
 const priorityAccent: Record<AnnouncementPriority, string> = {
   info: 'border-l-2 border-[#a8c8e8]',
@@ -23,6 +24,14 @@ const priorityLabel: Record<AnnouncementPriority, string> = {
   critical: 'Kritisch',
 }
 
+const ACK_ROLES: UserRole[] = ['leader', 'miniteam', 'malteser']
+
+const ROLE_LABELS: Partial<Record<UserRole, string>> = {
+  leader: 'Leiter',
+  miniteam: 'Miniteam',
+  malteser: 'Malteser',
+}
+
 export function AnnouncementsPage() {
   const { appUser } = useAuth()
   const queryClient = useQueryClient()
@@ -30,6 +39,9 @@ export function AnnouncementsPage() {
   const [text, setText] = useState('')
   const [priority, setPriority] = useState<AnnouncementPriority>('info')
   const [targetGroupIds, setTargetGroupIds] = useState<string[]>([])
+  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
+  const [requiresAck, setRequiresAck] = useState(false)
+  const [ackTargetRoles, setAckTargetRoles] = useState<UserRole[]>([])
   const [filterPriority, setFilterPriority] = useState<AnnouncementPriority | ''>('')
   const [search, setSearch] = useState('')
   const [showArchived, setShowArchived] = useState(false)
@@ -37,8 +49,8 @@ export function AnnouncementsPage() {
   const canManage = appUser?.role === 'leader' || appUser?.role === 'miniteam' || appUser?.role === 'admin'
 
   const { data: announcements = [], isLoading } = useQuery({
-    queryKey: ['announcements', showArchived],
-    queryFn: () => fetchAnnouncements(showArchived),
+    queryKey: ['announcements', showArchived, canManage],
+    queryFn: () => fetchAnnouncements(showArchived, canManage),
   })
 
   const { data: groups = [] } = useQuery({
@@ -47,14 +59,27 @@ export function AnnouncementsPage() {
     enabled: appUser?.role === 'miniteam',
   })
 
+  const { data: allTags = [] } = useQuery({ queryKey: ['tags'], queryFn: fetchTags })
+
   const createMutation = useMutation({
     mutationFn: () =>
-      createAnnouncement({ text, priority, targetGroupIds, targetRoles: [] }),
+      createAnnouncement({
+        text,
+        priority,
+        targetGroupIds,
+        targetRoles: [],
+        targetTagIds: selectedTagIds.length > 0 ? selectedTagIds : undefined,
+        requiresAcknowledgment: requiresAck ? true : undefined,
+        acknowledgmentTargetRoles: requiresAck ? ackTargetRoles : undefined,
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['announcements'] })
       setText('')
       setPriority('info')
       setTargetGroupIds([])
+      setSelectedTagIds([])
+      setRequiresAck(false)
+      setAckTargetRoles([])
       setShowForm(false)
     },
   })
@@ -144,6 +169,42 @@ export function AnnouncementsPage() {
               </select>
             </div>
 
+            <label className="flex items-center gap-3 cursor-pointer">
+              <div className="relative inline-flex items-center">
+                <input
+                  type="checkbox"
+                  className="sr-only peer"
+                  checked={requiresAck}
+                  onChange={e => setRequiresAck(e.target.checked)}
+                />
+                <div className="w-10 h-6 bg-hairline-strong peer-focus-visible:ring-2 peer-focus-visible:ring-offset-1 peer-focus-visible:ring-ink rounded-full peer-checked:bg-ink transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4" />
+              </div>
+              <span className="text-sm text-ink">Rückmeldung erforderlich</span>
+            </label>
+
+            {requiresAck && (
+              <fieldset className="mt-2">
+                <legend className="text-sm font-medium text-ink mb-2">Rückmeldung von</legend>
+                <div className="flex flex-wrap gap-2">
+                  {ACK_ROLES.map(role => (
+                    <label key={role} className="flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        className="rounded"
+                        checked={ackTargetRoles.includes(role)}
+                        onChange={e =>
+                          setAckTargetRoles(prev =>
+                            e.target.checked ? [...prev, role] : prev.filter(r => r !== role),
+                          )
+                        }
+                      />
+                      <span className="text-sm text-ink">{ROLE_LABELS[role]}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+
             {appUser?.role === 'miniteam' && groups.length > 0 && (
               <div>
                 <label className="block text-[13px] font-medium text-body mb-2">
@@ -164,6 +225,32 @@ export function AnnouncementsPage() {
                       />
                       {g.name}
                     </label>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {allTags.length > 0 && (
+              <div>
+                <label className="block text-[13px] font-medium text-body mb-2">
+                  Tags <span className="text-muted font-normal">(leer = alle)</span>
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {allTags.map(tag => (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      onClick={() => setSelectedTagIds(prev =>
+                        prev.includes(tag.id) ? prev.filter(id => id !== tag.id) : [...prev, tag.id]
+                      )}
+                      className={`rounded-full text-[14px] px-3 py-1 border transition-colors ${
+                        selectedTagIds.includes(tag.id)
+                          ? 'bg-ink text-canvas border-ink'
+                          : 'border-hairline-strong text-muted hover:border-ink hover:text-ink'
+                      }`}
+                    >
+                      {tag.name}
+                    </button>
                   ))}
                 </div>
               </div>
@@ -240,6 +327,11 @@ export function AnnouncementsPage() {
                     <span className={`text-[11px] font-semibold tracking-[0.8px] uppercase px-2 py-0.5 rounded-pill ${isArchived ? 'bg-gray-100 text-gray-500' : priorityBadge[a.priority]}`}>
                       {priorityLabel[a.priority]}
                     </span>
+                    {canManage && a.requiresAcknowledgment && (
+                      <span className="inline-flex items-center gap-1 rounded-pill bg-green-100 text-green-800 text-[11px] font-semibold tracking-[0.8px] uppercase px-2 py-0.5">
+                        ✓ {a.acknowledgmentCount ?? 0} Bestätigungen
+                      </span>
+                    )}
                     <span className="text-muted text-[13px]">
                       {new Date(a.createdAt * 1_000).toLocaleString('de-DE')}
                     </span>

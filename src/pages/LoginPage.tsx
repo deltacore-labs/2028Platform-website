@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { signInWithEmailAndPassword } from 'firebase/auth'
 import { useNavigate } from 'react-router-dom'
 import { auth } from '../lib/firebase'
+import { signInWithPasskey } from '../lib/passkey'
 
 export function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [passkeyLoading, setPasskeyLoading] = useState(false)
   const navigate = useNavigate()
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -23,6 +25,24 @@ export function LoginPage() {
       setLoading(false)
     }
   }
+
+  const handlePasskey = async () => {
+    setError(null)
+    setPasskeyLoading(true)
+    try {
+      await signInWithPasskey()
+      navigate('/admin')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Passkey-Anmeldung fehlgeschlagen.'
+      if (!msg.toLowerCase().includes('abgebrochen') && !msg.toLowerCase().includes('cancel')) {
+        setError(msg)
+      }
+    } finally {
+      setPasskeyLoading(false)
+    }
+  }
+
+  const anyLoading = loading || passkeyLoading
 
   return (
     <div className="min-h-screen bg-canvas flex items-center justify-center px-4">
@@ -58,6 +78,33 @@ export function LoginPage() {
 
         {/* Card */}
         <div className="bg-surface border border-hairline rounded-2xl p-8 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
+
+          {/* Passkey button */}
+          <button
+            type="button"
+            onClick={handlePasskey}
+            disabled={anyLoading}
+            className="w-full flex items-center justify-center gap-2.5 bg-ink-warm hover:bg-ink disabled:opacity-50 text-white font-medium py-2.5 rounded-pill text-[15px] transition-colors mb-5"
+          >
+            {passkeyLoading ? (
+              <span className="inline-block w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+            ) : (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="8" cy="8" r="4" />
+                <path d="M20 21v-1a4 4 0 0 0-4-4h-2" />
+                <path d="M16 11l1.5 1.5L20 10" />
+              </svg>
+            )}
+            Mit Passkey anmelden
+          </button>
+
+          {/* Divider */}
+          <div className="flex items-center gap-3 mb-5">
+            <div className="flex-1 h-px bg-hairline" />
+            <span className="text-[12px] text-muted tracking-[0.4px] uppercase font-medium">oder</span>
+            <div className="flex-1 h-px bg-hairline" />
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-[13px] font-medium text-body mb-1.5 tracking-[0.16px]">
@@ -68,7 +115,8 @@ export function LoginPage() {
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 required
-                className="w-full bg-surface text-ink rounded-lg px-4 py-3 border border-hairline-strong text-[15px] focus:outline-none focus:border-ink focus:ring-0 transition-colors placeholder:text-muted-soft"
+                disabled={anyLoading}
+                className="w-full bg-surface text-ink rounded-lg px-4 py-3 border border-hairline-strong text-[15px] focus:outline-none focus:border-ink focus:ring-0 transition-colors placeholder:text-muted-soft disabled:opacity-50"
                 placeholder="name@bistum.de"
               />
             </div>
@@ -81,7 +129,8 @@ export function LoginPage() {
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 required
-                className="w-full bg-surface text-ink rounded-lg px-4 py-3 border border-hairline-strong text-[15px] focus:outline-none focus:border-ink focus:ring-0 transition-colors placeholder:text-muted-soft"
+                disabled={anyLoading}
+                className="w-full bg-surface text-ink rounded-lg px-4 py-3 border border-hairline-strong text-[15px] focus:outline-none focus:border-ink focus:ring-0 transition-colors placeholder:text-muted-soft disabled:opacity-50"
                 placeholder="••••••••"
               />
             </div>
@@ -94,7 +143,7 @@ export function LoginPage() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={anyLoading}
               className="w-full bg-ink-warm hover:bg-ink disabled:opacity-50 text-white font-medium py-2.5 rounded-pill text-[15px] transition-colors mt-2"
             >
               {loading ? 'Anmelden…' : 'Anmelden'}

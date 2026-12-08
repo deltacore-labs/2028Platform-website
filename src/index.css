@@ -175,3 +175,16 @@
     20%, 65% { opacity: 0.45; }
   }
 }
+
+/* Druckansicht des Beitrittscodes: nur das Blatt drucken, App ausblenden. */
+@media print {
+  body.printing-invite > #root {
+    display: none !important;
+  }
+  body.printing-invite {
+    background: #fff;
+  }
+  @page {
+    margin: 12mm;
+  }
+}

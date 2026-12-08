@@ -13,6 +13,7 @@ import {
 } from '../api/groups'
 import { useAuth } from '../context/AuthContext'
 import { fetchDioceses } from '../api/dioceses'
+import { GroupInviteCode, inviteCodeQueryKey } from '../components/GroupInviteCode'
 import type { Group } from '../types'
 
 function formatDate(unix: number) {
@@ -36,6 +37,8 @@ export function GroupsPage() {
   const isPrivileged = appUser?.role === 'miniteam' || appUser?.role === 'admin'
   const isAdmin = appUser?.role === 'admin'
   const canSetPrimaryLeader = isPrivileged || appUser?.role === 'leader'
+  // Backend: admin, miniteam (eigenes Bistum), leader (eigene Gruppe); sonst 403.
+  const canManageInviteCode = isPrivileged || appUser?.role === 'leader'
 
   const { data: groups = [], isLoading } = useQuery({
     queryKey: ['groups'],
@@ -70,10 +73,16 @@ export function GroupsPage() {
 
   const createMutation = useMutation({
     mutationFn: () => createGroup(newGroupName.trim(), isAdmin ? newDioceseId : undefined),
-    onSuccess: () => {
+    onSuccess: created => {
+      // Neuer Code sofort sichtbar: im Cache ablegen und die Gruppe aufklappen.
+      queryClient.setQueryData(inviteCodeQueryKey(created.id), created.invite_code)
       queryClient.invalidateQueries({ queryKey: ['groups'] })
       setNewGroupName('')
       setNewDioceseId('')
+      setSearch('')
+      setEditingId(null)
+      setConfirmDeleteId(null)
+      setExpandedGroupId(created.id)
     },
   })
 
@@ -311,6 +320,9 @@ export function GroupsPage() {
 
             {expandedGroupId === g.id && editingId !== g.id && confirmDeleteId !== g.id && (
               <div className="border-t border-hairline px-5 py-4 space-y-5">
+                {/* Invite code */}
+                {canManageInviteCode && <GroupInviteCode groupId={g.id} groupName={g.name} />}
+
                 {/* Members */}
                 <div>
                   <div className="mb-3 flex items-center justify-between gap-3">

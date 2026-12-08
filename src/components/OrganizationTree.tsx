@@ -57,6 +57,7 @@ interface TreeNode {
   isLeader?: boolean
   isPrimaryLeader?: boolean
   hasAccount?: boolean
+  isAnonymous?: boolean
   peopleCount?: number
   peopleExpanded?: boolean
 }
@@ -267,9 +268,11 @@ function buildTree(
           type: 'person',
           entityId: person.uid,
           label: person.name,
-          sub: person.uid === branch.primaryLeaderId
-            ? 'Hauptkontakt'
-            : `${roleLabel[person.role]}${person.hasAccount ? '' : ' · kein Konto'}`,
+          sub: person.isAnonymous
+            ? 'Gerät ohne Konto'
+            : person.uid === branch.primaryLeaderId
+              ? 'Hauptkontakt'
+              : `${roleLabel[person.role]}${person.hasAccount ? '' : ' · kein Konto'}`,
           x: peopleX + column * (PERSON_W + SIBLING_GAP),
           y: personY,
           width: PERSON_W,
@@ -281,6 +284,7 @@ function buildTree(
           isLeader: person.role === 'leader',
           isPrimaryLeader: person.uid === branch.primaryLeaderId,
           hasAccount: person.hasAccount,
+          isAnonymous: person.isAnonymous,
         })
         maxBottom = Math.max(maxBottom, personY + PERSON_H)
       }
@@ -536,7 +540,7 @@ function NodeCard({
           +
         </button>
       )}
-      {node.groupId && node.hasAccount !== false && onToggleLeader && (
+      {node.groupId && node.hasAccount !== false && !node.isAnonymous && onToggleLeader && (
         <button
           type="button"
           onClick={() => onToggleLeader(node.groupId!, node.entityId, !node.isLeader)}
@@ -551,7 +555,7 @@ function NodeCard({
           {node.isLeader ? 'L−' : 'L+'}
         </button>
       )}
-      {node.isLeader && node.groupId && onSetPrimaryLeader && (
+      {node.isLeader && !node.isAnonymous && node.groupId && onSetPrimaryLeader && (
         <button
           type="button"
           onClick={() => onSetPrimaryLeader(node.groupId!, node.entityId)}
@@ -649,6 +653,8 @@ export function OrganizationTree({
     if (item.type !== 'person') return
     const person = users.find(candidate => candidate.uid === item.id)
     if (!person) return
+    // Anonyme Geräte dürfen nur Gruppen zugeordnet werden, nie Mini-Team/Malteser.
+    if (person.isAnonymous && target.type !== 'group') return
     if (target.type === 'group') {
       if (person.groupId !== target.groupId || person.dioceseId !== target.dioceseId || person.role === 'miniteam' || person.role === 'malteser') {
         onMove({ type: 'person-to-group', uid: item.id, groupId: target.groupId, dioceseId: target.dioceseId })

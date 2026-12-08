@@ -11,6 +11,7 @@ type ApiUser = {
   matrix_user_id: string | null
   matrix_username: string | null
   has_account: boolean
+  is_anonymous?: boolean
   blocked: number
   show_in_contacts: boolean
   last_seen_at: number | null
@@ -40,6 +41,7 @@ export const fetchAllUsers = () =>
       matrixUserId: u.matrix_user_id ?? null,
       matrixUsername: u.matrix_username ?? null,
       hasAccount: u.has_account ?? true,
+      isAnonymous: u.is_anonymous ?? false,
       fcmToken: null,
       mustChangePassword: 0,
       blocked: u.blocked ?? 0,
@@ -96,6 +98,7 @@ export const createPersonWithoutAccount = (name: string, dioceseId: string, phon
     matrixUserId: r.data.matrix_user_id ?? null,
     matrixUsername: r.data.matrix_username ?? null,
     hasAccount: false,
+    isAnonymous: false,
     fcmToken: null,
     mustChangePassword: 0,
     blocked: 0,
