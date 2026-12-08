@@ -82,6 +82,13 @@ describe('apiClient', () => {
       await expect(promise).rejects.toThrow('Unauthorized')
     })
 
+    it('behält den HTTP-Status am Fehler (für Retry-Entscheidungen)', async () => {
+      const client = await loadClient('https://api.example.test')
+      const err = await client.get('/x', { adapter: failingAdapter(401, { error: 'Unauthorized' }) }).catch((e: unknown) => e)
+      expect((err as { status?: number }).status).toBe(401)
+      expect((err as { response?: { status: number } }).response?.status).toBe(401)
+    })
+
     it('401 ohne Body: fällt auf die Axios-Meldung zurück', async () => {
       const client = await loadClient('https://api.example.test')
       await expect(client.get('/x', { adapter: failingAdapter(401, undefined) }))
