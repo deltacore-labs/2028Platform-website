@@ -77,6 +77,7 @@ export function GroupsPage() {
       // Neuer Code sofort sichtbar: im Cache ablegen und die Gruppe aufklappen.
       queryClient.setQueryData(inviteCodeQueryKey(created.id), created.invite_code)
       queryClient.invalidateQueries({ queryKey: ['groups'] })
+      queryClient.invalidateQueries({ queryKey: ['tags'] })
       setNewGroupName('')
       setNewDioceseId('')
       setSearch('')
@@ -90,6 +91,8 @@ export function GroupsPage() {
     mutationFn: ({ id, name, dioceseId }: { id: string; name: string; dioceseId?: string }) => updateGroup(id, name, dioceseId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['groups'] })
+      queryClient.invalidateQueries({ queryKey: ['tags'] })
+      queryClient.invalidateQueries({ queryKey: ['users'] })
       setEditingId(null)
     },
   })
@@ -99,6 +102,7 @@ export function GroupsPage() {
     onSuccess: (_, id) => {
       queryClient.invalidateQueries({ queryKey: ['groups'] })
       queryClient.invalidateQueries({ queryKey: ['users'] })
+      queryClient.invalidateQueries({ queryKey: ['tags'] })
       setConfirmDeleteId(null)
       if (expandedGroupId === id) setExpandedGroupId(null)
     },

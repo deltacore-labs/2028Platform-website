@@ -59,7 +59,10 @@ export function AnnouncementsPage() {
     enabled: appUser?.role === 'miniteam',
   })
 
-  const { data: allTags = [] } = useQuery({ queryKey: ['tags'], queryFn: fetchTags })
+  // Leaders target their own group only; tag targeting is for miniteam/admin.
+  const canTargetTags = appUser?.role === 'miniteam' || appUser?.role === 'admin'
+
+  const { data: allTags = [] } = useQuery({ queryKey: ['tags'], queryFn: fetchTags, enabled: canTargetTags })
 
   const createMutation = useMutation({
     mutationFn: () =>
@@ -68,7 +71,7 @@ export function AnnouncementsPage() {
         priority,
         targetGroupIds,
         targetRoles: [],
-        targetTagIds: selectedTagIds.length > 0 ? selectedTagIds : undefined,
+        targetTagIds: canTargetTags && selectedTagIds.length > 0 ? selectedTagIds : undefined,
         requiresAcknowledgment: requiresAck ? true : undefined,
         acknowledgmentTargetRoles: requiresAck ? ackTargetRoles : undefined,
       }),
@@ -230,7 +233,7 @@ export function AnnouncementsPage() {
               </div>
             )}
 
-            {allTags.length > 0 && (
+            {canTargetTags && allTags.length > 0 && (
               <div>
                 <label className="block text-[13px] font-medium text-body mb-2">
                   Tags <span className="text-muted font-normal">(leer = alle)</span>

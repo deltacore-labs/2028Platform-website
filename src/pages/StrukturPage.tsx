@@ -444,7 +444,11 @@ export function StrukturPage() {
   const moveGroupMutation = useMutation({
     mutationFn: ({ groupId, name, dioceseId }: { groupId: string; name: string; dioceseId: string | null }) =>
       updateGroup(groupId, name, dioceseId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['groups'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['groups'] })
+      queryClient.invalidateQueries({ queryKey: ['tags'] })
+      queryClient.invalidateQueries({ queryKey: ['users'] })
+    },
   })
 
   const changeGroupMutation = useMutation({

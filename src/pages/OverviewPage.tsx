@@ -194,6 +194,7 @@ export function OverviewPage() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['users'] }),
         queryClient.invalidateQueries({ queryKey: ['groups'] }),
+        queryClient.invalidateQueries({ queryKey: ['tags'] }),
       ])
       const person = 'uid' in move ? visibleUsers.find(user => user.uid === move.uid) : null
       const group = move.type === 'group'
@@ -302,7 +303,10 @@ export function OverviewPage() {
       createGroup(name, dioceseId),
     onSuccess: async created => {
       queryClient.setQueryData(inviteCodeQueryKey(created.id), created.invite_code)
-      await queryClient.invalidateQueries({ queryKey: ['groups'] })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['groups'] }),
+        queryClient.invalidateQueries({ queryKey: ['tags'] }),
+      ])
       setMoveMessage(`${created.name} wurde angelegt. Den Beitrittscode findest du unter „Gruppen“.`)
       setNewGroupName('')
       setNewGroupDioceseId(null)
