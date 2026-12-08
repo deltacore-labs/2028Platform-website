@@ -8,7 +8,8 @@ export type EmergencyStatus = 'open' | 'in_progress' | 'resolved'
 export interface Tag {
   id: string
   name: string
-  dioceseId?: string
+  dioceseId?: string | null
+  groupId?: string | null
   createdBy: string
   createdAt: string
 }
