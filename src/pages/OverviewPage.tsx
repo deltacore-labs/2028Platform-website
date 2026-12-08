@@ -5,6 +5,7 @@ import { createGroup, fetchGroups, setGroupLeaderRole, setPrimaryGroupLeader, up
 import { createDiocese, fetchDioceses } from '../api/dioceses'
 import { fetchEmergencyReports } from '../api/emergency'
 import { useAuth } from '../context/AuthContext'
+import { inviteCodeQueryKey } from '../components/GroupInviteCode'
 import { OrganizationTree, type OrganizationMove } from '../components/OrganizationTree'
 import type { AppUser, Group } from '../types'
 
@@ -120,7 +121,8 @@ export function OverviewPage() {
   const totalGroups = visibleGroups.length
   const totalDioceses = visibleDioceses.length
   const activeEmergencies = visibleReports.filter(r => r.status !== 'resolved').length
-  const participants = visibleUsers.filter(u => u.role === 'participant').length
+  const participants = visibleUsers.filter(u => u.role === 'participant' && !u.isAnonymous).length
+  const anonymousDevices = visibleUsers.filter(u => u.isAnonymous).length
   const leaders = visibleUsers.filter(u => u.role === 'leader').length
   const miniteams = visibleUsers.filter(u => u.role === 'miniteam').length
   const malteser = visibleUsers.filter(u => u.role === 'malteser').length
@@ -130,7 +132,7 @@ export function OverviewPage() {
     !u.groupId && u.role !== 'miniteam' && u.role !== 'malteser' && u.role !== 'admin',
   ).length
   const withoutDiocese = visibleUsers.filter(u => !u.dioceseId).length
-  const withoutPhone = visibleUsers.filter(u => !u.phone).length
+  const withoutPhone = visibleUsers.filter(u => !u.phone && !u.isAnonymous).length
 
   const moveMutation = useMutation({
     mutationFn: async (move: OrganizationMove) => {
@@ -299,8 +301,9 @@ export function OverviewPage() {
     mutationFn: ({ name, dioceseId }: { name: string; dioceseId: string }) =>
       createGroup(name, dioceseId),
     onSuccess: async created => {
+      queryClient.setQueryData(inviteCodeQueryKey(created.id), created.invite_code)
       await queryClient.invalidateQueries({ queryKey: ['groups'] })
-      setMoveMessage(`${created.name} wurde angelegt.`)
+      setMoveMessage(`${created.name} wurde angelegt. Den Beitrittscode findest du unter „Gruppen“.`)
       setNewGroupName('')
       setNewGroupDioceseId(null)
     },
@@ -349,9 +352,11 @@ export function OverviewPage() {
 
   const roles = isLeader ? [
     { label: 'Teilnehmende', count: participants, bar: 'bg-hairline-strong' },
+    { label: 'Geräte ohne Konto', count: anonymousDevices, bar: 'bg-hairline' },
     { label: 'Leitende', count: leaders, bar: 'bg-[#86efac]' },
   ] : [
     { label: 'Teilnehmende', count: participants, bar: 'bg-hairline-strong' },
+    { label: 'Geräte ohne Konto', count: anonymousDevices, bar: 'bg-hairline' },
     { label: 'Leitende', count: leaders, bar: 'bg-[#86efac]' },
     { label: 'Miniteam', count: miniteams, bar: 'bg-[#c4b5fd]' },
     { label: 'Malteser', count: malteser, bar: 'bg-red-300' },
@@ -650,11 +655,11 @@ export function OverviewPage() {
             </div>
             <dl className="mt-5 divide-y divide-hairline text-[14px]">
               {[
-                ['Rolle', roleName[selectedPerson.role]],
+                ['Rolle', selectedPerson.isAnonymous ? 'Gast · Gerät ohne Konto' : roleName[selectedPerson.role]],
                 ['Gruppe', selectedPersonGroup?.name ?? (selectedPerson.role === 'miniteam' ? 'Mini-Team' : selectedPerson.role === 'malteser' ? 'Malteser' : 'Nicht zugeordnet')],
                 ['Bistum', selectedPersonDiocese?.name ?? 'Nicht zugeordnet'],
                 ['Matrix', selectedPerson.matrixUsername ? `@${selectedPerson.matrixUsername}` : 'Nicht hinterlegt'],
-                ['Konto', selectedPerson.hasAccount ? 'App-Konto vorhanden' : 'Kein App-Konto'],
+                ['Konto', selectedPerson.isAnonymous ? 'Gerät ohne Konto (anonym, kein Login)' : selectedPerson.hasAccount ? 'App-Konto vorhanden' : 'Kein App-Konto'],
                 ['Status', selectedPerson.blocked ? 'Gesperrt' : 'Aktiv'],
               ].map(([label, value]) => (
                 <div key={label} className="grid grid-cols-[110px_1fr] gap-3 py-3">

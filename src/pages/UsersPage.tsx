@@ -294,6 +294,7 @@ export function UsersPage() {
         matrixUserId: null,
         matrixUsername: variables.matrixUsername ?? null,
         hasAccount: true,
+        isAnonymous: false,
         fcmToken: null,
         mustChangePassword: 1,
         blocked: 0,
@@ -700,6 +701,11 @@ export function UsersPage() {
                       <div>
                         <p className="text-ink font-medium">{u.name}</p>
                         {u.phone && <p className="text-muted text-[12px] mt-0.5">{u.phone}</p>}
+                        {u.isAnonymous && (
+                          <span className="inline-block text-[10px] font-semibold tracking-[0.6px] uppercase bg-canvas text-muted border border-hairline-strong rounded-pill px-2 py-0.5 mt-1">
+                            Gerät ohne Konto
+                          </span>
+                        )}
                         {u.blocked === 1 && (
                           <span className="inline-block text-[10px] font-semibold tracking-[0.6px] uppercase bg-red-50 text-red-600 border border-red-100 rounded-pill px-2 py-0.5 mt-1">
                             Gesperrt
@@ -717,7 +723,9 @@ export function UsersPage() {
                   )}
                 </td>
                 <td className="px-5 py-3.5">
-                  {editingRoleUid === u.uid ? (
+                  {u.isAnonymous ? (
+                    <span className="text-muted-soft italic text-[13px]">Gast (kein Login)</span>
+                  ) : editingRoleUid === u.uid ? (
                     <div className="flex items-center gap-2">
                       <select
                         autoFocus
@@ -882,8 +890,8 @@ export function UsersPage() {
                 </td>
                 <td className="px-5 py-3.5">
                   <div className="flex gap-1.5">
-                    {/* Reset password */}
-                    {resetSuccessUid === u.uid ? (
+                    {/* Reset password (nicht für Geräte ohne Konto) */}
+                    {u.isAnonymous ? null : resetSuccessUid === u.uid ? (
                       <span className="text-[12px] text-[#16a34a] px-2 py-1">✓ E-Mail gesendet</span>
                     ) : (
                       <button

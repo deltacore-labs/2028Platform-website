@@ -23,6 +23,8 @@ export interface AppUser {
   matrixUserId: string | null
   matrixUsername: string | null
   hasAccount: boolean
+  /** Anonymes Gerät (Beitritt per Gruppencode, kein Login). Unabhängig von hasAccount. */
+  isAnonymous: boolean
   fcmToken: string | null
   mustChangePassword: number
   blocked: number
