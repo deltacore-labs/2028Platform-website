@@ -6,6 +6,7 @@ import { fetchDioceses } from '../api/dioceses'
 import { fetchTags, createTag, deleteTag, assignTagsToUser } from '../api/tags'
 import { useAuth } from '../context/AuthContext'
 import type { AppUser, UserRole, Tag } from '../types'
+import { isGroupTag, filterUsersByTags } from '../lib/tagFilter'
 
 const roleLabel: Record<UserRole, string> = {
   participant: 'Teilnehmer/in',
@@ -40,7 +41,10 @@ function TagEditModal({ user, allTags, isAdmin, onSave, onClose, onCreateTag }: 
   )
   const [newTagName, setNewTagName] = useState('')
 
+  const groupTagIds = new Set(allTags.filter(isGroupTag).map(t => t.id))
+
   function toggleTag(id: string) {
+    if (groupTagIds.has(id)) return
     setLocalTagIds(prev =>
       prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id],
     )
@@ -67,14 +71,21 @@ function TagEditModal({ user, allTags, isAdmin, onSave, onClose, onCreateTag }: 
           )}
           {allTags.map(tag => {
             const selected = localTagIds.includes(tag.id)
+            const locked = isGroupTag(tag)
             return (
               <button
                 key={tag.id}
+                type="button"
                 onClick={() => toggleTag(tag.id)}
+                disabled={locked}
+                aria-pressed={selected}
+                title={locked ? 'Wird automatisch über die Gruppe vergeben' : undefined}
                 className={`rounded-full text-[12px] font-medium px-3 py-1 transition-colors border ${
-                  selected
-                    ? 'bg-blue-600 text-white border-blue-600'
-                    : 'bg-blue-50 text-blue-700 border-blue-100 hover:border-blue-300'
+                  locked
+                    ? `cursor-not-allowed ${selected ? 'bg-slate-600 text-white border-slate-600' : 'bg-slate-100 text-slate-400 border-slate-200'}`
+                    : selected
+                      ? 'bg-blue-600 text-white border-blue-600'
+                      : 'bg-blue-50 text-blue-700 border-blue-100 hover:border-blue-300'
                 }`}
               >
                 {tag.name}
@@ -111,7 +122,7 @@ function TagEditModal({ user, allTags, isAdmin, onSave, onClose, onCreateTag }: 
             Abbrechen
           </button>
           <button
-            onClick={() => onSave(localTagIds)}
+            onClick={() => onSave(localTagIds.filter(id => !groupTagIds.has(id)))}
             className="bg-ink-warm hover:bg-ink text-white text-[14px] font-medium px-4 py-2 rounded-lg transition-colors"
           >
             Speichern
@@ -155,6 +166,7 @@ export function UsersPage() {
   const [filterRole, setFilterRole] = useState<UserRole | ''>('')
   const [filterDiocese, setFilterDiocese] = useState('')
   const [filterGroup, setFilterGroup] = useState('')
+  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
 
   const [editingNameUid, setEditingNameUid] = useState<string | null>(null)
   const [editingNameValue, setEditingNameValue] = useState('')
@@ -418,7 +430,7 @@ export function UsersPage() {
     return dioceses.find(d => d.id === id)?.name ?? id
   }
 
-  const filtered = users.filter(u => {
+  const baseFiltered = users.filter(u => {
     if (search && !u.name.toLowerCase().includes(search.toLowerCase())) return false
     if (filterRole && u.role !== filterRole) return false
     if (filterDiocese === NO_DIOCESE && u.dioceseId !== null) return false
@@ -426,8 +438,39 @@ export function UsersPage() {
     if (filterGroup && u.groupId !== filterGroup) return false
     return true
   })
+  const filtered = filterUsersByTags(baseFiltered, selectedTagIds)
 
-  const hasActiveFilter = search || filterRole || filterDiocese || filterGroup
+  const hasActiveFilter = search || filterRole || filterDiocese || filterGroup || selectedTagIds.length > 0
+  const groupTags = allTags.filter(isGroupTag)
+  const manualTags = allTags.filter(t => !isGroupTag(t))
+
+  function toggleSelectedTag(id: string) {
+    setSelectedTagIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
+  }
+
+  function renderFilterChip(tag: Tag) {
+    const active = selectedTagIds.includes(tag.id)
+    const group = isGroupTag(tag)
+    return (
+      <button
+        key={tag.id}
+        type="button"
+        aria-pressed={active}
+        onClick={() => toggleSelectedTag(tag.id)}
+        className={`rounded-full text-[12px] font-medium px-3 py-1 transition-colors border ${
+          group
+            ? active
+              ? 'bg-slate-600 text-white border-slate-600'
+              : 'bg-slate-100 text-slate-700 border-slate-200 hover:border-slate-400'
+            : active
+              ? 'bg-blue-600 text-white border-blue-600'
+              : 'bg-blue-50 text-blue-700 border-blue-100 hover:border-blue-300'
+        }`}
+      >
+        {tag.name}
+      </button>
+    )
+  }
 
   function startEditName(uid: string, currentName: string) {
     setEditingNameUid(uid)
@@ -632,13 +675,47 @@ export function UsersPage() {
         </select>
         {hasActiveFilter && (
           <button
-            onClick={() => { setSearch(''); setFilterRole(''); setFilterDiocese(''); setFilterGroup('') }}
+            onClick={() => { setSearch(''); setFilterRole(''); setFilterDiocese(''); setFilterGroup(''); setSelectedTagIds([]) }}
             className="text-[13px] text-muted hover:text-ink transition-colors px-3 py-2.5 rounded-lg border border-hairline-strong hover:bg-canvas"
           >
             Zurücksetzen
           </button>
         )}
       </div>
+
+      {allTags.length > 0 && (
+        <div className="mb-4 rounded-xl border border-hairline bg-surface px-4 py-3">
+          <p className="text-[11px] font-semibold tracking-[0.8px] uppercase text-muted mb-2">
+            Nach Tags filtern
+            <span className="ml-2 normal-case font-normal tracking-normal text-muted-soft">
+              Personen mit mindestens einem der Tags
+            </span>
+          </p>
+          <div className="max-h-32 overflow-y-auto space-y-2">
+            {manualTags.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] text-muted w-14 shrink-0">Tags</span>
+                {manualTags.map(renderFilterChip)}
+              </div>
+            )}
+            {groupTags.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] text-muted w-14 shrink-0">Gruppen</span>
+                {groupTags.map(renderFilterChip)}
+              </div>
+            )}
+          </div>
+          {selectedTagIds.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSelectedTagIds([])}
+              className="mt-2 text-[12px] text-muted hover:text-ink transition-colors underline"
+            >
+              Tag-Auswahl zurücksetzen
+            </button>
+          )}
+        </div>
+      )}
 
       {isLoading && <p className="text-muted text-[15px]">Lade…</p>}
 
@@ -874,7 +951,13 @@ export function UsersPage() {
                 <td className="px-4 py-3 text-sm">
                   <div className="flex flex-wrap gap-1">
                     {u.tags?.map(t => (
-                      <span key={t.id} className="rounded-full bg-blue-100 text-blue-800 text-[11px] font-medium px-2 py-0.5">
+                      <span
+                        key={t.id}
+                        title={isGroupTag(t) ? 'Wird automatisch über die Gruppe vergeben' : undefined}
+                        className={`rounded-full text-[11px] font-medium px-2 py-0.5 ${
+                          isGroupTag(t) ? 'bg-slate-100 text-slate-700' : 'bg-blue-100 text-blue-800'
+                        }`}
+                      >
                         {t.name}
                       </span>
                     ))}
