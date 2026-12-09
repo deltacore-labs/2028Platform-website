@@ -22,6 +22,7 @@ vi.mock('./pages/AnnouncementsPage', () => stub('AnnouncementsPage'))
 vi.mock('./pages/UsersPage', () => stub('UsersPage'))
 vi.mock('./pages/GroupsPage', () => stub('GroupsPage'))
 vi.mock('./pages/TagsPage', () => stub('TagsPage'))
+vi.mock('./pages/ContactsPage', () => stub('ContactsPage'))
 vi.mock('./pages/EventsPage', () => stub('EventsPage'))
 vi.mock('./pages/OverviewPage', () => stub('OverviewPage'))
 vi.mock('./pages/LegalPage', () => stub('LegalPage'))
@@ -50,6 +51,7 @@ const ROUTES: [string, string, UserRole[]][] = [
   ['/admin/users', 'UsersPage', ['miniteam', 'admin']],
   ['/admin/groups', 'GroupsPage', ['miniteam', 'admin']],
   ['/admin/tags', 'TagsPage', ['miniteam', 'admin']],
+  ['/admin/contacts', 'ContactsPage', ['miniteam', 'admin']],
   ['/admin/activity', 'AuditLogPage', ['admin']],
   ['/admin/emergency', 'EmergencyPage', ['malteser', 'miniteam', 'admin']],
 ]

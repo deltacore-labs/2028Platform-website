@@ -14,6 +14,8 @@ export interface Tag {
   createdAt: string
 }
 
+export type AuthMethod = 'group_code' | 'account' | 'passkey' | 'google' | 'apple' | 'none'
+
 export interface AppUser {
   uid: string
   name: string
@@ -26,6 +28,8 @@ export interface AppUser {
   hasAccount: boolean
   /** Anonymes Gerät (Beitritt per Gruppencode, kein Login). Unabhängig von hasAccount. */
   isAnonymous: boolean
+  /** Optional vom Backend geliefert; sonst aus isAnonymous/hasAccount abgeleitet (siehe lib/authMethod). */
+  authMethod?: AuthMethod
   fcmToken: string | null
   mustChangePassword: number
   blocked: number
@@ -78,7 +82,20 @@ export interface Announcement {
   targetTags?: Tag[]
   requiresAcknowledgment?: boolean
   acknowledgmentTargetRoles?: UserRole[]
+  /** Bestimmte Gruppen, von denen eine Rückmeldung angefordert wird (Backend-Vertrag, siehe api/announcements.ts). */
+  acknowledgmentTargetGroupIds?: string[]
   acknowledgmentCount?: number
+}
+
+/** Eine Person, von der eine Rückmeldung angefordert wurde, samt Status. */
+export interface AcknowledgmentRecipient {
+  uid: string
+  name: string
+  role: UserRole
+  groupId: string | null
+  groupName: string | null
+  /** Unix-Sekunden; null = noch nicht geantwortet. */
+  acknowledgedAt: number | null
 }
 
 export interface EmergencyReport {
@@ -99,7 +116,14 @@ export interface EmergencyReport {
   lng: number | null
   status: EmergencyStatus
   createdAt: number
+  /** UID des Übernehmers (gesetzt, sobald der Notfall übernommen wurde). */
   assignedTo: string | null
+  /** Voller Name des Übernehmers – im UI nur als Kürzel anzeigen (siehe lib/initials). */
+  assignedToName?: string
+  /** Abschlussnotiz „Was wurde gemacht?“ (Feld `resolvedNote` am Backend). */
+  resolvedNote?: string
+  /** ISO-Zeitstempel, falls der Notfall archiviert wurde. */
+  archivedAt?: string | null
 }
 
 export interface AppEvent {
@@ -127,6 +151,27 @@ export interface Diocese {
   id: string
   name: string
   sortOrder: number
+}
+
+/** Kategorie eines Kontakts (eigenes Kontaktmodell, unabhängig von Benutzerkonten). */
+export type ContactCategory = 'group_leader' | 'sink' | 'emergency' | 'other'
+
+/**
+ * Kontakt der Kontaktliste. Bewusst KEIN Verweis auf ein Benutzerkonto (uid):
+ * Kontakte werden unabhängig von der Benutzerverwaltung geführt.
+ */
+export interface Contact {
+  id: string
+  name: string
+  category: ContactCategory
+  email: string | null
+  phone: string | null
+  /** Freitext, z. B. Funktion oder Erreichbarkeit ("Sammelstelle Petersplatz, 8–20 Uhr"). */
+  note: string | null
+  groupId: string | null
+  dioceseId: string | null
+  /** Rollen, denen der Kontakt in der App angezeigt wird (Miniteam/Admin sehen immer alle). */
+  visibleToRoles: UserRole[]
 }
 
 export interface AuditLogEntry {

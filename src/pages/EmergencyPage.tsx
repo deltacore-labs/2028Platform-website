@@ -1,7 +1,16 @@
+import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { fetchEmergencyReports, updateEmergencyStatus } from '../api/emergency'
+import {
+  fetchEmergencyReports,
+  resolveEmergencyReport,
+  takeOverEmergencyReport,
+} from '../api/emergency'
+import { AssigneeChip } from '../components/AssigneeChip'
+import { ResolveEmergencyDialog } from '../components/ResolveEmergencyDialog'
 import { StatusBadge } from '../components/StatusBadge'
-import type { EmergencyStatus } from '../types'
+import { useAuth } from '../context/AuthContext'
+import { canTakeOver, checkCanResolve, type ResolveCheck } from '../lib/emergencyWorkflow'
+import type { EmergencyReport } from '../types'
 
 const typeLabel: Record<string, string> = {
   emergency: 'Notfall',
@@ -22,8 +31,54 @@ function formatReportTimestamp(timestamp: number): string {
   return new Date(milliseconds).toLocaleString('de-DE')
 }
 
+function ReportActions({
+  report,
+  canResolve,
+  takeOverPending,
+  onTakeOver,
+  onResolve,
+}: {
+  report: EmergencyReport
+  canResolve: ResolveCheck
+  takeOverPending: boolean
+  onTakeOver: () => void
+  onResolve: () => void
+}) {
+  // Bei offenen Notfällen ist Abschließen nur dem Admin (Sonderfall) angeboten;
+  // alle anderen müssen den Notfall zuerst übernehmen.
+  const showResolve = report.status === 'in_progress' || canResolve.allowed
+  return (
+    <div className="flex max-w-[190px] flex-col items-stretch gap-2 shrink-0">
+      {canTakeOver(report) && (
+        <button
+          onClick={onTakeOver}
+          disabled={takeOverPending}
+          className="bg-[#fdf6e8] hover:bg-[#fcecd0] text-[#8a5a00] border border-[#f4c5a8] text-[13px] font-medium px-4 py-2 rounded-pill transition-colors disabled:opacity-50"
+        >
+          Übernehmen
+        </button>
+      )}
+      {showResolve && (
+        <button
+          onClick={onResolve}
+          disabled={!canResolve.allowed}
+          title={canResolve.allowed ? undefined : canResolve.reason}
+          className="bg-[#f0faf4] hover:bg-[#dcfce7] text-[#16a34a] border border-[#bbf7d0] text-[13px] font-medium px-4 py-2 rounded-pill transition-colors disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#f0faf4]"
+        >
+          Abschließen
+        </button>
+      )}
+      {showResolve && !canResolve.allowed && (
+        <p className="text-muted text-[12px] leading-snug">{canResolve.reason}</p>
+      )}
+    </div>
+  )
+}
+
 export function EmergencyPage() {
   const queryClient = useQueryClient()
+  const { appUser } = useAuth()
+  const [resolvingId, setResolvingId] = useState<string | null>(null)
 
   const { data: reports = [], isLoading } = useQuery({
     queryKey: ['emergency'],
@@ -31,11 +86,26 @@ export function EmergencyPage() {
     refetchInterval: 15_000,
   })
 
-  const mutation = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: EmergencyStatus }) =>
-      updateEmergencyStatus(id, status),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['emergency'] }),
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['emergency'] })
+
+  const takeOver = useMutation({
+    mutationFn: (id: string) => takeOverEmergencyReport(id),
+    // Auch bei Fehlern neu laden: ein anderer Nutzer war evtl. schneller.
+    onSettled: refresh,
   })
+
+  const resolve = useMutation({
+    mutationFn: ({ id, note }: { id: string; note: string }) => resolveEmergencyReport(id, note),
+    onSuccess: () => setResolvingId(null),
+    onSettled: refresh,
+  })
+
+  const closeDialog = () => {
+    setResolvingId(null)
+    resolve.reset()
+  }
+
+  const resolving = reports.find(r => r.id === resolvingId)
 
   const active = reports.filter(r => r.status !== 'resolved')
   const resolved = reports.filter(r => r.status === 'resolved')
@@ -60,6 +130,12 @@ export function EmergencyPage() {
       </div>
 
       {isLoading && <p className="text-muted text-[15px]">Lade…</p>}
+
+      {takeOver.isError && (
+        <p role="alert" className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-[13px] text-[#dc2626]">
+          {takeOver.error.message}
+        </p>
+      )}
 
       {/* No active */}
       {active.length === 0 && !isLoading && (
@@ -89,6 +165,7 @@ export function EmergencyPage() {
                         {typeLabel[r.type] ?? r.type}
                       </span>
                       <StatusBadge status={r.status} />
+                      <AssigneeChip name={r.assignedToName} />
                     </div>
                     <p className="text-body text-[15px]">{r.reporterName}</p>
                     {r.reporterPhone && (
@@ -167,24 +244,16 @@ export function EmergencyPage() {
                       {formatReportTimestamp(r.createdAt)}
                     </p>
                   </div>
-                  <div className="flex flex-col gap-2 shrink-0">
-                    {r.status === 'open' && (
-                      <button
-                        onClick={() => mutation.mutate({ id: r.id, status: 'in_progress' })}
-                        className="bg-[#fdf6e8] hover:bg-[#fcecd0] text-[#8a5a00] border border-[#f4c5a8] text-[13px] font-medium px-4 py-2 rounded-pill transition-colors"
-                      >
-                        Übernehmen
-                      </button>
-                    )}
-                    {r.status !== 'resolved' && (
-                      <button
-                        onClick={() => mutation.mutate({ id: r.id, status: 'resolved' })}
-                        className="bg-[#f0faf4] hover:bg-[#dcfce7] text-[#16a34a] border border-[#bbf7d0] text-[13px] font-medium px-4 py-2 rounded-pill transition-colors"
-                      >
-                        Erledigt
-                      </button>
-                    )}
-                  </div>
+                  <ReportActions
+                    report={r}
+                    canResolve={checkCanResolve(r, appUser)}
+                    takeOverPending={takeOver.isPending && takeOver.variables === r.id}
+                    onTakeOver={() => takeOver.mutate(r.id)}
+                    onResolve={() => {
+                      resolve.reset()
+                      setResolvingId(r.id)
+                    }}
+                  />
                 </div>
               </div>
             ))}
@@ -198,20 +267,38 @@ export function EmergencyPage() {
           <p className="text-[11px] font-semibold tracking-[0.8px] uppercase text-muted mb-3">
             Erledigt ({resolved.length})
           </p>
-          <div className="space-y-1.5 opacity-50">
+          <div className="space-y-1.5">
             {resolved.map(r => (
               <div
                 key={r.id}
-                className="bg-surface border border-hairline rounded-xl px-4 py-3 flex items-center justify-between"
+                className="bg-surface border border-hairline rounded-xl px-4 py-3"
               >
-                <span className="text-body text-[14px]">
-                  {typeIcon[r.type]} {typeLabel[r.type]} — {r.reporterName}
-                </span>
-                <StatusBadge status={r.status} />
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-body text-[14px]">
+                    {typeIcon[r.type]} {typeLabel[r.type]} — {r.reporterName}
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <AssigneeChip name={r.assignedToName} />
+                    <StatusBadge status={r.status} />
+                  </span>
+                </div>
+                {r.resolvedNote && (
+                  <p className="mt-1.5 text-muted text-[13px] whitespace-pre-wrap">{r.resolvedNote}</p>
+                )}
               </div>
             ))}
           </div>
         </section>
+      )}
+
+      {resolving && (
+        <ResolveEmergencyDialog
+          reportLabel={`${typeLabel[resolving.type] ?? resolving.type} – ${resolving.reporterName}`}
+          isPending={resolve.isPending}
+          error={resolve.isError ? resolve.error.message : null}
+          onCancel={closeDialog}
+          onConfirm={note => resolve.mutate({ id: resolving.id, note })}
+        />
       )}
     </div>
   )

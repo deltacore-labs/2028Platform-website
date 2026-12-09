@@ -1,5 +1,5 @@
 import { apiClient } from '../lib/api'
-import type { AppUser, Tag, UserRole } from '../types'
+import type { AppUser, AuthMethod, Tag, UserRole } from '../types'
 
 export type ApiUser = {
   uid: string
@@ -12,6 +12,7 @@ export type ApiUser = {
   matrix_username: string | null
   has_account: boolean
   is_anonymous?: boolean
+  auth_method?: AuthMethod
   blocked: number
   show_in_contacts: boolean
   last_seen_at: number | null
@@ -41,6 +42,7 @@ export const mapApiUser = (u: ApiUser): AppUser => ({
   matrixUsername: u.matrix_username ?? null,
   hasAccount: u.has_account ?? true,
   isAnonymous: u.is_anonymous ?? false,
+  authMethod: u.auth_method,
   fcmToken: null,
   mustChangePassword: 0,
   blocked: u.blocked ?? 0,

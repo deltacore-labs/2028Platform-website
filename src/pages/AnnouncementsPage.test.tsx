@@ -1,30 +1,43 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Announcement, Group, UserRole } from '../types'
 import { makeUser } from '../test/fixtures'
 
-const get = vi.fn()
-const post = vi.fn()
-vi.mock('../lib/api', () => ({
-  apiClient: { get: (...a: unknown[]) => get(...a), post: (...a: unknown[]) => post(...a) },
-}))
 const useAuth = vi.fn()
 vi.mock('../context/AuthContext', () => ({ useAuth: () => useAuth() }))
 
+const fetchAnnouncements = vi.fn()
+const createAnnouncement = vi.fn()
+vi.mock('../api/announcements', () => ({
+  fetchAnnouncements: (...a: unknown[]) => fetchAnnouncements(...a),
+  createAnnouncement: (...a: unknown[]) => createAnnouncement(...a),
+  deleteAnnouncement: vi.fn(),
+  archiveAnnouncement: vi.fn(),
+  unarchiveAnnouncement: vi.fn(),
+}))
+const fetchGroups = vi.fn()
+vi.mock('../api/groups', () => ({ fetchGroups: () => fetchGroups() }))
+vi.mock('../api/tags', () => ({ fetchTags: vi.fn().mockResolvedValue([]) }))
+vi.mock('../components/AcknowledgmentOverview', () => ({
+  AcknowledgmentOverview: ({ announcementId }: { announcementId: string }) => <div>OVERVIEW:{announcementId}</div>,
+}))
+
 import { AnnouncementsPage } from './AnnouncementsPage'
 
-const apiUser = (uid: string, groupId: string | null, tags: Array<{ id: string; name: string }>, hasAccount = true) => ({
-  uid, name: uid, role: 'participant', group_id: groupId, phone: null, diocese_id: null,
-  matrix_user_id: null, matrix_username: null, has_account: hasAccount, blocked: 0,
-  show_in_contacts: false, last_seen_at: null, tags,
+const GROUPS = [
+  { id: 'g1', name: 'Gruppe Alpha' },
+  { id: 'g2', name: 'Gruppe Beta' },
+] as Group[]
+
+const announcement = (over: Partial<Announcement>): Announcement => ({
+  id: 'a1', text: 'Bitte melden', priority: 'important', targetGroupIds: [], targetRoles: [],
+  createdBy: 'uid-miniteam', createdAt: 1_700_000_000, isRead: false, archivedAt: null, ...over,
 })
 
-const BUS = { id: 't1', name: 'Bus 16' }
-const KUECHE = { id: 't2', name: 'Küche' }
-const LEER = { id: 't3', name: 'Leer' }
-
-function renderPage() {
+function renderPage(role: UserRole) {
+  useAuth.mockReturnValue({ appUser: makeUser(role) })
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <AnnouncementsPage />
@@ -32,81 +45,100 @@ function renderPage() {
   )
 }
 
-async function openForm() {
-  const user = userEvent.setup()
-  renderPage()
-  await user.click(await screen.findByRole('button', { name: '+ Neu' }))
-  return user
+async function openForm(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: '+ Neu' }))
+  await user.type(screen.getByPlaceholderText('Ankündigungstext…'), 'Wichtig!')
 }
 
-describe('AnnouncementsPage: Tag-Zielgruppe', () => {
+describe('AnnouncementsPage – Rückmeldung anfordern', () => {
   beforeEach(() => {
-    get.mockReset().mockImplementation((url: string) => {
-      if (url === '/v1/users') {
-        return Promise.resolve({ data: [
-          apiUser('u1', 'g1', [BUS]),
-          apiUser('u2', 'g2', [BUS, KUECHE], false),
-          apiUser('u3', null, [KUECHE]),
-          apiUser('u4', null, []),
-        ] })
-      }
-      if (url === '/v1/tags') {
-        return Promise.resolve({ data: { tags: [BUS, KUECHE, LEER].map(t => ({ ...t, createdBy: '', createdAt: '' })) } })
-      }
-      if (url === '/v1/groups') return Promise.resolve({ data: [{ id: 'g1', name: 'Gruppe 1' }, { id: 'g2', name: 'Gruppe 2' }] })
-      if (url.startsWith('/v1/announcements')) return Promise.resolve({ data: { announcements: [] } })
-      return Promise.resolve({ data: [] })
-    })
-    post.mockReset().mockResolvedValue({ data: {} })
-    useAuth.mockReturnValue({ appUser: makeUser('miniteam') })
+    useAuth.mockReset()
+    fetchAnnouncements.mockReset().mockResolvedValue([])
+    createAnnouncement.mockReset().mockResolvedValue({})
+    fetchGroups.mockReset().mockResolvedValue(GROUPS)
   })
 
-  it('zeigt ohne Auswahl alle Personen als Empfänger', async () => {
-    await openForm()
-    expect(await screen.findByTestId('recipient-preview')).toHaveTextContent('Empfänger: alle – 4 Personen')
-    expect(screen.getByTestId('recipient-preview')).toHaveTextContent('4 Personen')
+  it('zeigt die Zielauswahl erst nach Aktivieren von „Rückmeldung anfordern“; Leiter ist vorausgewählt', async () => {
+    renderPage('miniteam')
+    const user = userEvent.setup()
+    await openForm(user)
+    expect(screen.queryByText('Rückmeldung von')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('checkbox', { name: 'Rückmeldung anfordern' }))
+    expect(screen.getByText('Rückmeldung von')).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Leiter' })).toBeChecked()
   })
 
-  it('zeigt die Personenzahl je Tag und aktualisiert die Vorschau bei Tag-Auswahl', async () => {
-    const user = await openForm()
-    await user.click(await screen.findByRole('button', { name: /Küche/ }))
-    expect(screen.getByRole('button', { name: /Küche/ })).toHaveTextContent('2')
-    expect(screen.getByTestId('recipient-preview')).toHaveTextContent('2 Personen')
-    await user.click(screen.getByRole('button', { name: /Bus 16/ }))
-    // u1, u2, u3 (u2 hat beide Tags, zählt einmal), davon 2 mit App-Konto
-    expect(screen.getByTestId('recipient-preview')).toHaveTextContent('3 Personen')
-    expect(screen.getByTestId('recipient-preview')).toHaveTextContent('2 mit App-Konto')
-  })
-
-  it('vereinigt Gruppen- und Tag-Ziele in der Vorschau', async () => {
-    const user = await openForm()
-    await user.click(await screen.findByRole('button', { name: /Küche/ }))
-    await user.click(screen.getByLabelText('Gruppe 1'))
-    // Küche: u2, u3 + Gruppe 1: u1
-    expect(screen.getByTestId('recipient-preview')).toHaveTextContent('3 Personen')
-  })
-
-  it('warnt und sperrt Senden, wenn die Auswahl niemanden erreicht', async () => {
-    const user = await openForm()
-    await user.type(screen.getByPlaceholderText('Ankündigungstext…'), 'Hallo')
-    await user.click(await screen.findByRole('button', { name: /Leer/ }))
-    expect(screen.getByTestId('recipient-preview')).toHaveTextContent('Keine Person')
-    expect(screen.getByRole('button', { name: 'Senden' })).toBeDisabled()
-  })
-
-  it('sendet die gewählten Tag-IDs', async () => {
-    const user = await openForm()
-    await user.type(screen.getByPlaceholderText('Ankündigungstext…'), 'Hallo')
-    await user.click(await screen.findByRole('button', { name: /Bus 16/ }))
+  it('sendet Rolle und ausgewählte Gruppen als Rückmelde-Ziel', async () => {
+    renderPage('miniteam')
+    const user = userEvent.setup()
+    await openForm(user)
+    await user.click(screen.getByRole('checkbox', { name: 'Rückmeldung anfordern' }))
+    const fieldset = screen.getByRole('group', { name: 'Rückmeldung von' })
+    await user.click(await within(fieldset).findByRole('checkbox', { name: 'Gruppe Beta' }))
     await user.click(screen.getByRole('button', { name: 'Senden' }))
-    await waitFor(() => expect(post).toHaveBeenCalled())
-    expect(post.mock.calls[0][1]).toMatchObject({ text: 'Hallo', target_tag_ids: ['t1'] })
+    expect(createAnnouncement).toHaveBeenCalledTimes(1)
+    expect(createAnnouncement.mock.calls[0][0]).toMatchObject({
+      requiresAcknowledgment: true,
+      acknowledgmentTargetRoles: ['leader'],
+      acknowledgmentTargetGroupIds: ['g2'],
+    })
   })
 
-  it('zeigt keine Tag-Auswahl für Gruppenleitungen', async () => {
-    useAuth.mockReturnValue({ appUser: makeUser('leader') })
-    await openForm()
-    expect(screen.queryByTestId('recipient-preview')).toBeNull()
-    expect(screen.queryByRole('button', { name: /Bus 16/ })).toBeNull()
+  it('sendet ohne Rückmeldung keine Rückmelde-Felder', async () => {
+    renderPage('miniteam')
+    const user = userEvent.setup()
+    await openForm(user)
+    await user.click(screen.getByRole('button', { name: 'Senden' }))
+    const payload = createAnnouncement.mock.calls[0][0]
+    expect(payload.requiresAcknowledgment).toBeUndefined()
+    expect(payload.acknowledgmentTargetRoles).toBeUndefined()
+    expect(payload.acknowledgmentTargetGroupIds).toBeUndefined()
+  })
+
+  it('verhindert das Senden, wenn weder Rolle noch Gruppe gewählt ist', async () => {
+    renderPage('miniteam')
+    const user = userEvent.setup()
+    await openForm(user)
+    await user.click(screen.getByRole('checkbox', { name: 'Rückmeldung anfordern' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Leiter' }))
+    expect(screen.getByRole('button', { name: 'Senden' })).toBeDisabled()
+    expect(screen.getByText('Bitte mindestens eine Rolle oder Gruppe für die Rückmeldung wählen.')).toBeInTheDocument()
+  })
+
+  it('Leitende sehen keine Gruppenauswahl (eigene Gruppe ist fest) und laden keine Gruppenliste', async () => {
+    renderPage('leader')
+    const user = userEvent.setup()
+    await openForm(user)
+    await user.click(screen.getByRole('checkbox', { name: 'Rückmeldung anfordern' }))
+    expect(screen.queryByRole('checkbox', { name: 'Gruppe Alpha' })).not.toBeInTheDocument()
+    expect(fetchGroups).not.toHaveBeenCalled()
+  })
+
+  it('Admin kann ebenfalls Gruppen für die Rückmeldung wählen', async () => {
+    renderPage('admin')
+    const user = userEvent.setup()
+    await openForm(user)
+    await user.click(screen.getByRole('checkbox', { name: 'Rückmeldung anfordern' }))
+    expect(await screen.findByRole('checkbox', { name: 'Gruppe Alpha' })).toBeInTheDocument()
+  })
+
+  it('zeigt die Übersicht nur bei Ankündigungen mit angeforderter Rückmeldung', async () => {
+    fetchAnnouncements.mockResolvedValue([
+      announcement({ id: 'with', requiresAcknowledgment: true, acknowledgmentCount: 2 }),
+      announcement({ id: 'without', text: 'Nur Info' }),
+    ])
+    renderPage('miniteam')
+    expect(await screen.findByText('OVERVIEW:with')).toBeInTheDocument()
+    expect(screen.queryByText('OVERVIEW:without')).not.toBeInTheDocument()
+  })
+
+  it('Leitende sehen die Übersicht nicht bei fremden Ankündigungen', async () => {
+    fetchAnnouncements.mockResolvedValue([
+      announcement({ id: 'fremd', createdBy: 'jemand-anders', requiresAcknowledgment: true }),
+      announcement({ id: 'eigen', text: 'Meins', createdBy: 'uid-leader', requiresAcknowledgment: true }),
+    ])
+    renderPage('leader')
+    expect(await screen.findByText('OVERVIEW:eigen')).toBeInTheDocument()
+    expect(screen.queryByText('OVERVIEW:fremd')).not.toBeInTheDocument()
   })
 })
