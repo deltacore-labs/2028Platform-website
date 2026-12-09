@@ -1,7 +1,7 @@
 import { apiClient } from '../lib/api'
-import type { AppUser, AuthMethod, UserRole } from '../types'
+import type { AppUser, AuthMethod, Tag, UserRole } from '../types'
 
-type ApiUser = {
+export type ApiUser = {
   uid: string
   name: string
   role: UserRole
@@ -16,6 +16,7 @@ type ApiUser = {
   blocked: number
   show_in_contacts: boolean
   last_seen_at: number | null
+  tags?: Array<{ id: string; name: string; groupId?: string | null; dioceseId?: string | null }>
 }
 
 export type CreateUserResult = {
@@ -30,29 +31,37 @@ export type CreateUserResult = {
   }
 }
 
+export const mapApiUser = (u: ApiUser): AppUser => ({
+  uid: u.uid,
+  name: u.name,
+  role: u.role,
+  groupId: u.group_id,
+  phone: u.phone,
+  dioceseId: u.diocese_id,
+  matrixUserId: u.matrix_user_id ?? null,
+  matrixUsername: u.matrix_username ?? null,
+  hasAccount: u.has_account ?? true,
+  isAnonymous: u.is_anonymous ?? false,
+  authMethod: u.auth_method,
+  fcmToken: null,
+  mustChangePassword: 0,
+  blocked: u.blocked ?? 0,
+  showInContacts: u.show_in_contacts ?? false,
+  lastSeenAt: u.last_seen_at ?? null,
+  createdAt: '',
+  updatedAt: '',
+  tags: (u.tags ?? []).map((t): Tag => ({
+    id: t.id,
+    name: t.name,
+    groupId: t.groupId ?? null,
+    dioceseId: t.dioceseId ?? null,
+    createdBy: '',
+    createdAt: '',
+  })),
+})
+
 export const fetchAllUsers = () =>
-  apiClient.get<ApiUser[]>('/v1/users').then(r =>
-    r.data.map(u => ({
-      uid: u.uid,
-      name: u.name,
-      role: u.role,
-      groupId: u.group_id,
-      phone: u.phone,
-      dioceseId: u.diocese_id,
-      matrixUserId: u.matrix_user_id ?? null,
-      matrixUsername: u.matrix_username ?? null,
-      hasAccount: u.has_account ?? true,
-      isAnonymous: u.is_anonymous ?? false,
-      authMethod: u.auth_method,
-      fcmToken: null,
-      mustChangePassword: 0,
-      blocked: u.blocked ?? 0,
-      showInContacts: u.show_in_contacts ?? false,
-      lastSeenAt: u.last_seen_at ?? null,
-      createdAt: '',
-      updatedAt: '',
-    }) as AppUser)
-  )
+  apiClient.get<ApiUser[]>('/v1/users').then(r => r.data.map(mapApiUser))
 
 export const updateUserRole = (uid: string, role: UserRole) =>
   apiClient.put(`/v1/users/${uid}/role`, { role }).then(r => r.data)

@@ -12,6 +12,7 @@ const LandingPage = lazy(() => import('./pages/LandingPage').then(m => ({ defaul
 const EmergencyPage = lazy(() => import('./pages/EmergencyPage').then(m => ({ default: m.EmergencyPage })))
 const AnnouncementsPage = lazy(() => import('./pages/AnnouncementsPage').then(m => ({ default: m.AnnouncementsPage })))
 const UsersPage = lazy(() => import('./pages/UsersPage').then(m => ({ default: m.UsersPage })))
+const TagsPage = lazy(() => import('./pages/TagsPage').then(m => ({ default: m.TagsPage })))
 const GroupsPage = lazy(() => import('./pages/GroupsPage').then(m => ({ default: m.GroupsPage })))
 const ContactsPage = lazy(() => import('./pages/ContactsPage').then(m => ({ default: m.ContactsPage })))
 const EventsPage = lazy(() => import('./pages/EventsPage').then(m => ({ default: m.EventsPage })))
@@ -97,6 +98,14 @@ export default function App() {
                 element={
                   <ProtectedRoute requiredRole="miniteam">
                     <GroupsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="tags"
+                element={
+                  <ProtectedRoute requiredRole="miniteam">
+                    <TagsPage />
                   </ProtectedRoute>
                 }
               />

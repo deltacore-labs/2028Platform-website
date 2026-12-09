@@ -4,6 +4,8 @@ import { fetchAnnouncements, createAnnouncement, deleteAnnouncement, archiveAnno
 import { AcknowledgmentOverview } from '../components/AcknowledgmentOverview'
 import { fetchGroups } from '../api/groups'
 import { fetchTags } from '../api/tags'
+import { fetchAllUsers } from '../api/users'
+import { countUsersPerTag, estimateRecipients } from '../lib/tagStats'
 import { useAuth } from '../context/AuthContext'
 import type { Announcement, AnnouncementPriority, UserRole } from '../types'
 
@@ -66,7 +68,24 @@ export function AnnouncementsPage() {
     enabled: canPickAckGroups,
   })
 
-  const { data: allTags = [] } = useQuery({ queryKey: ['tags'], queryFn: fetchTags })
+  // Leaders target their own group only; tag targeting is for miniteam/admin.
+  const canTargetTags = appUser?.role === 'miniteam' || appUser?.role === 'admin'
+
+  const { data: allTags = [] } = useQuery({ queryKey: ['tags'], queryFn: fetchTags, enabled: canTargetTags })
+
+  // Die Empfängerzahl wird clientseitig aus der Nutzerliste (inkl. Tags) geschätzt.
+  const { data: users, isLoading: usersLoading, isError: usersFailed } = useQuery({
+    queryKey: ['users'],
+    queryFn: fetchAllUsers,
+    enabled: canTargetTags && showForm,
+  })
+  const tagCounts = users ? countUsersPerTag(users) : null
+  const effectiveTagIds = canTargetTags ? selectedTagIds : []
+  const recipients = users
+    ? estimateRecipients(users, { tagIds: effectiveTagIds, groupIds: targetGroupIds })
+    : null
+  const hasTarget = effectiveTagIds.length > 0 || targetGroupIds.length > 0
+  const reachesNobody = recipients !== null && hasTarget && recipients.total === 0
 
   const createMutation = useMutation({
     mutationFn: () =>
@@ -75,7 +94,7 @@ export function AnnouncementsPage() {
         priority,
         targetGroupIds,
         targetRoles: [],
-        targetTagIds: selectedTagIds.length > 0 ? selectedTagIds : undefined,
+        targetTagIds: canTargetTags && selectedTagIds.length > 0 ? selectedTagIds : undefined,
         requiresAcknowledgment: requiresAck ? true : undefined,
         acknowledgmentTargetRoles: requiresAck ? ackTargetRoles : undefined,
         acknowledgmentTargetGroupIds: requiresAck && canPickAckGroups ? ackTargetGroupIds : undefined,
@@ -270,10 +289,10 @@ export function AnnouncementsPage() {
               </div>
             )}
 
-            {allTags.length > 0 && (
+            {canTargetTags && allTags.length > 0 && (
               <div>
                 <label className="block text-[13px] font-medium text-body mb-2">
-                  Tags <span className="text-muted font-normal">(leer = alle)</span>
+                  Tags <span className="text-muted font-normal">(Personen mit mindestens einem der Tags; leer = alle)</span>
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {allTags.map(tag => (
@@ -290,15 +309,41 @@ export function AnnouncementsPage() {
                       }`}
                     >
                       {tag.name}
+                      {tagCounts && <span className="ml-1.5 text-[12px] opacity-70">{tagCounts.get(tag.id) ?? 0}</span>}
                     </button>
                   ))}
                 </div>
               </div>
             )}
 
+            {canTargetTags && (
+              <div
+                data-testid="recipient-preview"
+                aria-live="polite"
+                className={`rounded-lg border px-4 py-3 text-[13px] ${
+                  reachesNobody ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-canvas border-hairline text-body'
+                }`}
+              >
+                {usersFailed ? (
+                  <>Empfängerzahl nicht verfügbar (Nutzerliste konnte nicht geladen werden). Die Nachricht kann trotzdem gesendet werden.</>
+                ) : usersLoading || !recipients ? (
+                  <>Empfängerzahl wird berechnet…</>
+                ) : reachesNobody ? (
+                  <>Keine Person hat die gewählten Tags bzw. gehört zu den gewählten Gruppen. Die Nachricht würde niemanden erreichen.</>
+                ) : (
+                  <>
+                    <span className="font-medium text-ink">
+                      Empfänger: {hasTarget ? '' : 'alle – '}{recipients.total} {recipients.total === 1 ? 'Person' : 'Personen'}
+                    </span>{' '}
+                    ({recipients.withAccount} mit App-Konto). Schätzung anhand der Nutzerliste; Gäste ohne Konto sind nicht mitgezählt.
+                  </>
+                )}
+              </div>
+            )}
+
             <button
               onClick={() => createMutation.mutate()}
-              disabled={!text.trim() || !ackAudienceValid || createMutation.isPending}
+              disabled={!text.trim() || !ackAudienceValid || createMutation.isPending || reachesNobody}
               className="bg-ink-warm hover:bg-ink disabled:opacity-40 text-white text-[15px] font-medium px-5 py-2.5 rounded-pill transition-colors"
             >
               {createMutation.isPending ? 'Senden…' : 'Senden'}
