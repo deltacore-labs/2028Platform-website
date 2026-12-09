@@ -16,6 +16,7 @@ const GroupsPage = lazy(() => import('./pages/GroupsPage').then(m => ({ default:
 const EventsPage = lazy(() => import('./pages/EventsPage').then(m => ({ default: m.EventsPage })))
 const OverviewPage = lazy(() => import('./pages/OverviewPage').then(m => ({ default: m.OverviewPage })))
 const LegalPage = lazy(() => import('./pages/LegalPage').then(m => ({ default: m.LegalPage })))
+const MatrixRoomsPage = lazy(() => import('./pages/MatrixRoomsPage').then(m => ({ default: m.MatrixRoomsPage })))
 const AuditLogPage = lazy(() => import('./pages/AuditLogPage').then(m => ({ default: m.AuditLogPage })))
 
 function AdminIndexRedirect() {
@@ -95,6 +96,14 @@ export default function App() {
                 element={
                   <ProtectedRoute requiredRole="miniteam">
                     <GroupsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="matrix"
+                element={
+                  <ProtectedRoute requiredRole="miniteam">
+                    <MatrixRoomsPage />
                   </ProtectedRoute>
                 }
               />
