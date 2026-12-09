@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { fetchAnnouncements, createAnnouncement, deleteAnnouncement, archiveAnnouncement, unarchiveAnnouncement } from '../api/announcements'
+import { AcknowledgmentOverview } from '../components/AcknowledgmentOverview'
 import { fetchGroups } from '../api/groups'
 import { fetchTags } from '../api/tags'
 import { useAuth } from '../context/AuthContext'
@@ -26,6 +27,8 @@ const priorityLabel: Record<AnnouncementPriority, string> = {
 
 const ACK_ROLES: UserRole[] = ['leader', 'miniteam', 'malteser']
 
+const DEFAULT_ACK_ROLES: UserRole[] = ['leader']
+
 const ROLE_LABELS: Partial<Record<UserRole, string>> = {
   leader: 'Leiter',
   miniteam: 'Miniteam',
@@ -41,12 +44,16 @@ export function AnnouncementsPage() {
   const [targetGroupIds, setTargetGroupIds] = useState<string[]>([])
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
   const [requiresAck, setRequiresAck] = useState(false)
-  const [ackTargetRoles, setAckTargetRoles] = useState<UserRole[]>([])
+  const [ackTargetRoles, setAckTargetRoles] = useState<UserRole[]>(DEFAULT_ACK_ROLES)
+  const [ackTargetGroupIds, setAckTargetGroupIds] = useState<string[]>([])
   const [filterPriority, setFilterPriority] = useState<AnnouncementPriority | ''>('')
   const [search, setSearch] = useState('')
   const [showArchived, setShowArchived] = useState(false)
 
   const canManage = appUser?.role === 'leader' || appUser?.role === 'miniteam' || appUser?.role === 'admin'
+
+  // Leitende erreichen immer nur ihre eigene Gruppe; Gruppenauswahl nur für Miniteam/Admin.
+  const canPickAckGroups = appUser?.role === 'miniteam' || appUser?.role === 'admin'
 
   const { data: announcements = [], isLoading } = useQuery({
     queryKey: ['announcements', showArchived, canManage],
@@ -56,7 +63,7 @@ export function AnnouncementsPage() {
   const { data: groups = [] } = useQuery({
     queryKey: ['groups'],
     queryFn: fetchGroups,
-    enabled: appUser?.role === 'miniteam',
+    enabled: canPickAckGroups,
   })
 
   const { data: allTags = [] } = useQuery({ queryKey: ['tags'], queryFn: fetchTags })
@@ -71,6 +78,7 @@ export function AnnouncementsPage() {
         targetTagIds: selectedTagIds.length > 0 ? selectedTagIds : undefined,
         requiresAcknowledgment: requiresAck ? true : undefined,
         acknowledgmentTargetRoles: requiresAck ? ackTargetRoles : undefined,
+        acknowledgmentTargetGroupIds: requiresAck && canPickAckGroups ? ackTargetGroupIds : undefined,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['announcements'] })
@@ -79,7 +87,8 @@ export function AnnouncementsPage() {
       setTargetGroupIds([])
       setSelectedTagIds([])
       setRequiresAck(false)
-      setAckTargetRoles([])
+      setAckTargetRoles(DEFAULT_ACK_ROLES)
+      setAckTargetGroupIds([])
       setShowForm(false)
     },
   })
@@ -105,6 +114,8 @@ export function AnnouncementsPage() {
     if (!confirm(`Durchsage wirklich löschen?\n\n"${a.text.slice(0, 80)}"`)) return
     deleteMutation.mutate(a.id)
   }
+
+  const ackAudienceValid = !requiresAck || ackTargetRoles.length > 0 || ackTargetGroupIds.length > 0
 
   const filtered = announcements.filter(a => {
     if (filterPriority && a.priority !== filterPriority) return false
@@ -179,11 +190,11 @@ export function AnnouncementsPage() {
                 />
                 <div className="w-10 h-6 bg-hairline-strong peer-focus-visible:ring-2 peer-focus-visible:ring-offset-1 peer-focus-visible:ring-ink rounded-full peer-checked:bg-ink transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4" />
               </div>
-              <span className="text-sm text-ink">Rückmeldung erforderlich</span>
+              <span className="text-sm text-ink">Rückmeldung anfordern</span>
             </label>
 
             {requiresAck && (
-              <fieldset className="mt-2">
+              <fieldset className="mt-2 space-y-3">
                 <legend className="text-sm font-medium text-ink mb-2">Rückmeldung von</legend>
                 <div className="flex flex-wrap gap-2">
                   {ACK_ROLES.map(role => (
@@ -202,6 +213,35 @@ export function AnnouncementsPage() {
                     </label>
                   ))}
                 </div>
+                {canPickAckGroups && groups.length > 0 && (
+                  <div>
+                    <p className="text-[13px] font-medium text-body mb-1.5">
+                      Bestimmte Gruppen <span className="text-muted font-normal">(zusätzlich zu den Rollen)</span>
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {groups.map(g => (
+                        <label key={g.id} className="flex items-center gap-1.5 text-[14px] text-body cursor-pointer">
+                          <input
+                            type="checkbox"
+                            className="rounded"
+                            checked={ackTargetGroupIds.includes(g.id)}
+                            onChange={e =>
+                              setAckTargetGroupIds(prev =>
+                                e.target.checked ? [...prev, g.id] : prev.filter(id => id !== g.id),
+                              )
+                            }
+                          />
+                          {g.name}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {!ackAudienceValid && (
+                  <p className="text-[13px] text-red-700">
+                    Bitte mindestens eine Rolle oder Gruppe für die Rückmeldung wählen.
+                  </p>
+                )}
               </fieldset>
             )}
 
@@ -258,7 +298,7 @@ export function AnnouncementsPage() {
 
             <button
               onClick={() => createMutation.mutate()}
-              disabled={!text.trim() || createMutation.isPending}
+              disabled={!text.trim() || !ackAudienceValid || createMutation.isPending}
               className="bg-ink-warm hover:bg-ink disabled:opacity-40 text-white text-[15px] font-medium px-5 py-2.5 rounded-pill transition-colors"
             >
               {createMutation.isPending ? 'Senden…' : 'Senden'}
@@ -344,6 +384,9 @@ export function AnnouncementsPage() {
                   <p className={`text-[15px] leading-relaxed ${isArchived ? 'text-muted line-through' : 'text-ink'}`}>
                     {a.text}
                   </p>
+                  {canManageItem(a) && a.requiresAcknowledgment && (
+                    <AcknowledgmentOverview announcementId={a.id} />
+                  )}
                 </div>
                 {canManageItem(a) && (
                   <div className="flex gap-1 shrink-0 ml-2 mt-0.5">
