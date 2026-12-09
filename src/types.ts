@@ -128,6 +128,27 @@ export interface Diocese {
   sortOrder: number
 }
 
+/** Kategorie eines Kontakts (eigenes Kontaktmodell, unabhängig von Benutzerkonten). */
+export type ContactCategory = 'group_leader' | 'sink' | 'emergency' | 'other'
+
+/**
+ * Kontakt der Kontaktliste. Bewusst KEIN Verweis auf ein Benutzerkonto (uid):
+ * Kontakte werden unabhängig von der Benutzerverwaltung geführt.
+ */
+export interface Contact {
+  id: string
+  name: string
+  category: ContactCategory
+  email: string | null
+  phone: string | null
+  /** Freitext, z. B. Funktion oder Erreichbarkeit ("Sammelstelle Petersplatz, 8–20 Uhr"). */
+  note: string | null
+  groupId: string | null
+  dioceseId: string | null
+  /** Rollen, denen der Kontakt in der App angezeigt wird (Miniteam/Admin sehen immer alle). */
+  visibleToRoles: UserRole[]
+}
+
 export interface AuditLogEntry {
   id: string
   actorUid: string | null
