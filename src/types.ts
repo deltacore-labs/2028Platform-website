@@ -13,6 +13,8 @@ export interface Tag {
   createdAt: string
 }
 
+export type AuthMethod = 'group_code' | 'account' | 'passkey' | 'google' | 'apple' | 'none'
+
 export interface AppUser {
   uid: string
   name: string
@@ -25,6 +27,8 @@ export interface AppUser {
   hasAccount: boolean
   /** Anonymes Gerät (Beitritt per Gruppencode, kein Login). Unabhängig von hasAccount. */
   isAnonymous: boolean
+  /** Optional vom Backend geliefert; sonst aus isAnonymous/hasAccount abgeleitet (siehe lib/authMethod). */
+  authMethod?: AuthMethod
   fcmToken: string | null
   mustChangePassword: number
   blocked: number
