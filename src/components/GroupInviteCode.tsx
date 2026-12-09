@@ -17,7 +17,7 @@ function friendlyError(error: unknown) {
   return message || 'Der Beitrittscode konnte nicht geladen werden.'
 }
 
-/** QR-Inhalt = nur die 8 Ziffern ohne Leerzeichen. Fehlerkorrektur M, 4 Module weißer Rand (Quiet Zone). */
+/** QR-Inhalt = nur die 6 Ziffern ohne Leerzeichen. Fehlerkorrektur M, 4 Module weißer Rand (Quiet Zone). */
 function useQrDataUrl(code: string | null | undefined) {
   const [dataUrl, setDataUrl] = useState<string | null>(null)
   useEffect(() => {

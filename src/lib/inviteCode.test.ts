@@ -2,39 +2,39 @@ import { describe, expect, it } from 'vitest'
 import { formatInviteCode, INVITE_CODE_LENGTH, isInviteCode, normalizeInviteCode } from './inviteCode'
 
 describe('inviteCode', () => {
-  it('hat 8 Stellen', () => {
-    expect(INVITE_CODE_LENGTH).toBe(8)
+  it('hat 6 Stellen', () => {
+    expect(INVITE_CODE_LENGTH).toBe(6)
   })
 
-  it('formatiert als 4+4', () => {
-    expect(formatInviteCode('12345678')).toBe('1234 5678')
-    expect(formatInviteCode('00000000')).toBe('0000 0000')
+  it('formatiert als 3+3', () => {
+    expect(formatInviteCode('123456')).toBe('123 456')
+    expect(formatInviteCode('000000')).toBe('000 000')
   })
 
   it('lässt ungültige Werte unverändert', () => {
     expect(formatInviteCode('1234567890')).toBe('1234567890')
     expect(formatInviteCode('1234')).toBe('1234')
-    expect(formatInviteCode('abcd1234')).toBe('abcd1234')
+    expect(formatInviteCode('abc123')).toBe('abc123')
   })
 
   it('normalisiert Leerzeichen und Bindestriche', () => {
-    expect(normalizeInviteCode('1234 5678')).toBe('12345678')
-    expect(normalizeInviteCode(' 1234-5678 ')).toBe('12345678')
-    expect(normalizeInviteCode('12345678')).toBe('12345678')
+    expect(normalizeInviteCode('123 456')).toBe('123456')
+    expect(normalizeInviteCode(' 123-456 ')).toBe('123456')
+    expect(normalizeInviteCode('123456')).toBe('123456')
   })
 
   it('lehnt falsche Länge und Nicht-Ziffern ab', () => {
+    expect(normalizeInviteCode('12345')).toBeNull()
     expect(normalizeInviteCode('1234567')).toBeNull()
-    expect(normalizeInviteCode('123456789')).toBeNull()
-    expect(normalizeInviteCode('12345 67890')).toBeNull()
-    expect(normalizeInviteCode('1234 567a')).toBeNull()
+    expect(normalizeInviteCode('12345678')).toBeNull()
+    expect(normalizeInviteCode('123 45a')).toBeNull()
     expect(normalizeInviteCode('')).toBeNull()
     expect(normalizeInviteCode(null)).toBeNull()
-    expect(normalizeInviteCode(12345678)).toBeNull()
+    expect(normalizeInviteCode(123456)).toBeNull()
   })
 
   it('prüft beim Beitreten/Anzeigen kein Muster', () => {
-    for (const code of ['11111111', '12345678', '87654321', '00000000']) {
+    for (const code of ['111111', '123456', '654321', '000000']) {
       expect(isInviteCode(code)).toBe(true)
       expect(normalizeInviteCode(code)).toBe(code)
     }
