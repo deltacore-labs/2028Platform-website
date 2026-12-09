@@ -103,13 +103,6 @@ export function OverviewPage() {
     [appUser?.dioceseId, isMiniteam, reports],
   )
 
-  const userByUid = useMemo(() => new Map(visibleUsers.map(u => [u.uid, u])), [visibleUsers])
-
-  const usersByDiocese = useMemo(() => {
-    const m = new Map<string | null, number>()
-    for (const u of visibleUsers) m.set(u.dioceseId, (m.get(u.dioceseId) ?? 0) + 1)
-    return m
-  }, [visibleUsers])
 
   const usersByGroup = useMemo(() => {
     const m = new Map<string | null, number>()
@@ -606,7 +599,6 @@ export function OverviewPage() {
             </thead>
             <tbody className="divide-y divide-hairline">
               {visibleGroups.map(g => {
-                const leader = g.leaderId ? userByUid.get(g.leaderId) : null
                 const diocese = visibleDioceses.find(d => d.id === g.dioceseId)
                 const memberCount = usersByGroup.get(g.id) ?? 0
                 return (

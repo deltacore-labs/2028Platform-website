@@ -1,10 +1,10 @@
-// Beitrittscodes: genau 8 Ziffern, angezeigt als "1234 5678", gespeichert/gesendet/im QR-Code
+// Beitrittscodes: genau 6 Ziffern, angezeigt als "123 456", gespeichert/gesendet/im QR-Code
 // ohne Leerzeichen. Gleiches Format wie worker/src/invite-code.ts.
 // Die Webseite erzeugt Codes nie selbst (die Muster-Regel "höchstens drei gleiche oder
 // aufeinanderfolgende Ziffern" gilt nur beim Erzeugen im Worker) und prüft hier deshalb
 // kein Muster.
 
-export const INVITE_CODE_LENGTH = 8
+export const INVITE_CODE_LENGTH = 6
 const GROUP_SIZE = INVITE_CODE_LENGTH / 2
 
 const INVITE_CODE_PATTERN = new RegExp(`^[0-9]{${INVITE_CODE_LENGTH}}$`)

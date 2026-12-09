@@ -5,8 +5,23 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  SITE_URL: https://rom2028.deltacorelabs.de
+  # Pinned, damit Deploys reproduzierbar sind (lokal getestet mit 4.171.1).
+  WRANGLER_VERSION: 4.171.1
+
 jobs:
-  build:
+  # PR-Check und Vorbedingung für den Deploy. Benötigt KEINE Secrets, damit
+  # Fork-PRs und Dependabot laufen. Der Build nutzt Platzhalter-Werte; das
+  # Ergebnis wird nur geprüft und NICHT deployt.
+  check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -16,9 +31,41 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run lint
       - run: npm run typecheck
-      - run: npm run build
+      - run: npm test
+      - name: Build (Platzhalter-Konfiguration)
+        run: npm run build
         env:
+          VITE_API_URL: https://api.example.invalid
+          VITE_FIREBASE_API_KEY: placeholder
+          VITE_FIREBASE_AUTH_DOMAIN: placeholder.example.invalid
+          VITE_FIREBASE_PROJECT_ID: placeholder
+          VITE_FIREBASE_STORAGE_BUCKET: placeholder.example.invalid
+          VITE_FIREBASE_MESSAGING_SENDER_ID: '0'
+          VITE_FIREBASE_APP_ID: placeholder
+      - name: Statische Pflichtdateien im Build prüfen
+        run: |
+          for f in index.html _headers .well-known/apple-app-site-association .well-known/assetlinks.json; do
+            test -f "dist/$f" || { echo "::error::dist/$f fehlt"; exit 1; }
+          done
+
+  # Läuft nur nach Push auf main und nur nach grünem Check.
+  # Baut bewusst NEU mit den echten VITE_*-Secrets: Diese werden zur Build-Zeit
+  # in das Bundle gebrannt, das Artefakt aus dem Check-Job enthält nur Platzhalter.
+  deploy:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - name: Pflicht-Secrets prüfen
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           VITE_API_URL: ${{ secrets.VITE_API_URL }}
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
@@ -26,28 +73,22 @@ jobs:
           VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
           VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
           VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
-      - name: Upload dist artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: dist
-          path: dist/
-
-  deploy:
-    needs: build
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      deployments: write
-    steps:
+        run: |
+          missing=0
+          for v in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID VITE_API_URL VITE_FIREBASE_API_KEY \
+                   VITE_FIREBASE_AUTH_DOMAIN VITE_FIREBASE_PROJECT_ID VITE_FIREBASE_STORAGE_BUCKET \
+                   VITE_FIREBASE_MESSAGING_SENDER_ID VITE_FIREBASE_APP_ID; do
+            if [ -z "${!v}" ]; then echo "::error::Secret $v fehlt oder ist leer"; missing=1; fi
+          done
+          exit $missing
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - name: Build (Produktions-Konfiguration)
+        run: npm run build
         env:
           VITE_API_URL: ${{ secrets.VITE_API_URL }}
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
@@ -57,7 +98,19 @@ jobs:
           VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
           VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
       - name: Deploy to Cloudflare Workers
-        run: npx wrangler deploy
+        run: npx --yes wrangler@${{ env.WRANGLER_VERSION }} deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # Smoke-Test gegen die Live-Domain (Deep-Links, App-Links-Dateien).
+  smoke:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - name: Smoke-Test
+        run: bash scripts/smoke-test.sh "$SITE_URL"

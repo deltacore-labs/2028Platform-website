@@ -51,7 +51,7 @@ export const resolveJoinRequest = (
     .put(`/v1/groups/${groupId}/join-requests/${requestId}`, { action })
     .then(r => r.data)
 
-// Beitrittscode: genau 8 Ziffern oder null (bestehende Gruppen ohne Code).
+// Beitrittscode: genau 6 Ziffern oder null (bestehende Gruppen ohne Code).
 function parseInviteCode(code: string | null | undefined): string | null {
   if (code == null) return null
   if (!isInviteCode(code)) throw new Error('Ungültiger Beitrittscode vom Server.')
