@@ -1,5 +1,5 @@
 import { apiClient } from '../lib/api'
-import type { AppUser, AuthMethod, UserRole } from '../types'
+import type { AppUser, AuthMethod, Tag, UserRole } from '../types'
 
 type ApiUser = {
   uid: string
@@ -16,6 +16,7 @@ type ApiUser = {
   blocked: number
   show_in_contacts: boolean
   last_seen_at: number | null
+  tags?: Tag[]
 }
 
 export type CreateUserResult = {
@@ -49,6 +50,7 @@ export const fetchAllUsers = () =>
       blocked: u.blocked ?? 0,
       showInContacts: u.show_in_contacts ?? false,
       lastSeenAt: u.last_seen_at ?? null,
+      tags: u.tags ?? [],
       createdAt: '',
       updatedAt: '',
     }) as AppUser)
