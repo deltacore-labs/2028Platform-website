@@ -5,7 +5,8 @@ import { fetchGroups } from '../api/groups'
 import { fetchDioceses } from '../api/dioceses'
 import { fetchTags, createTag, assignTagsToUser } from '../api/tags'
 import { useAuth } from '../context/AuthContext'
-import type { AppUser, UserRole, Tag } from '../types'
+import { authMethodLabel, availableAuthMethods, getAuthMethod, matchesAuthMethod } from '../lib/authMethod'
+import type { AppUser, AuthMethod, UserRole, Tag } from '../types'
 
 const roleLabel: Record<UserRole, string> = {
   participant: 'Teilnehmer/in',
@@ -155,6 +156,7 @@ export function UsersPage() {
   const [filterRole, setFilterRole] = useState<UserRole | ''>('')
   const [filterDiocese, setFilterDiocese] = useState('')
   const [filterGroup, setFilterGroup] = useState('')
+  const [filterAuthMethod, setFilterAuthMethod] = useState<AuthMethod | ''>('')
 
   const [editingNameUid, setEditingNameUid] = useState<string | null>(null)
   const [editingNameValue, setEditingNameValue] = useState('')
@@ -419,10 +421,11 @@ export function UsersPage() {
     if (filterDiocese === NO_DIOCESE && u.dioceseId !== null) return false
     if (filterDiocese && filterDiocese !== NO_DIOCESE && u.dioceseId !== filterDiocese) return false
     if (filterGroup && u.groupId !== filterGroup) return false
+    if (!matchesAuthMethod(u, filterAuthMethod)) return false
     return true
   })
 
-  const hasActiveFilter = search || filterRole || filterDiocese || filterGroup
+  const hasActiveFilter = search || filterRole || filterDiocese || filterGroup || filterAuthMethod
 
   function startEditName(uid: string, currentName: string) {
     setEditingNameUid(uid)
@@ -625,9 +628,19 @@ export function UsersPage() {
             <option key={g.id} value={g.id}>{g.name}</option>
           ))}
         </select>
+        <select
+          value={filterAuthMethod}
+          onChange={e => setFilterAuthMethod(e.target.value as AuthMethod | '')}
+          className={`bg-surface ${inputClass}`}
+        >
+          <option value="">Alle Anmeldemethoden</option>
+          {availableAuthMethods(users).map(m => (
+            <option key={m} value={m}>{authMethodLabel(m)}</option>
+          ))}
+        </select>
         {hasActiveFilter && (
           <button
-            onClick={() => { setSearch(''); setFilterRole(''); setFilterDiocese(''); setFilterGroup('') }}
+            onClick={() => { setSearch(''); setFilterRole(''); setFilterDiocese(''); setFilterGroup(''); setFilterAuthMethod('') }}
             className="text-[13px] text-muted hover:text-ink transition-colors px-3 py-2.5 rounded-lg border border-hairline-strong hover:bg-canvas"
           >
             Zurücksetzen
@@ -650,6 +663,7 @@ export function UsersPage() {
           <thead>
             <tr className="border-b border-hairline">
               <th className="text-left px-5 py-3 text-[11px] font-semibold tracking-[0.8px] uppercase text-muted">Name</th>
+              <th className="text-left px-5 py-3 text-[11px] font-semibold tracking-[0.8px] uppercase text-muted">Anmeldung</th>
               <th className="text-left px-5 py-3 text-[11px] font-semibold tracking-[0.8px] uppercase text-muted">Rolle</th>
               <th className="text-left px-5 py-3 text-[11px] font-semibold tracking-[0.8px] uppercase text-muted">Gruppe</th>
               {isAdmin && (
@@ -717,6 +731,7 @@ export function UsersPage() {
                     </div>
                   )}
                 </td>
+                <td className="px-5 py-3.5 text-[13px] text-ink-warm">{authMethodLabel(getAuthMethod(u))}</td>
                 <td className="px-5 py-3.5">
                   {u.isAnonymous ? (
                     <span className="text-muted-soft italic text-[13px]">Gast (kein Login)</span>
@@ -943,7 +958,7 @@ export function UsersPage() {
             ))}
             {filtered.length === 0 && !isLoading && (
               <tr>
-                <td colSpan={isAdmin ? 7 : 6} className="px-5 py-6 text-muted text-[14px] text-center">
+                <td colSpan={isAdmin ? 8 : 7} className="px-5 py-6 text-muted text-[14px] text-center">
                   Keine Nutzenden gefunden.
                 </td>
               </tr>
