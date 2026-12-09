@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import {
   fetchEmergencyReports,
   resolveEmergencyReport,
@@ -9,14 +10,9 @@ import { AssigneeChip } from '../components/AssigneeChip'
 import { ResolveEmergencyDialog } from '../components/ResolveEmergencyDialog'
 import { StatusBadge } from '../components/StatusBadge'
 import { useAuth } from '../context/AuthContext'
+import { EMERGENCY_TYPE_LABEL, reportTimestampMs } from '../lib/emergencyArchive'
 import { canTakeOver, checkCanResolve, type ResolveCheck } from '../lib/emergencyWorkflow'
 import type { EmergencyReport } from '../types'
-
-const typeLabel: Record<string, string> = {
-  emergency: 'Notfall',
-  lost: 'Vermisst',
-  unwell: 'Unwohl',
-}
 
 const typeIcon: Record<string, string> = {
   emergency: '⚡',
@@ -25,10 +21,7 @@ const typeIcon: Record<string, string> = {
 }
 
 function formatReportTimestamp(timestamp: number): string {
-  const milliseconds = timestamp < 1_000_000_000_000
-    ? timestamp * 1000
-    : timestamp
-  return new Date(milliseconds).toLocaleString('de-DE')
+  return new Date(reportTimestampMs(timestamp)).toLocaleString('de-DE')
 }
 
 function ReportActions({
@@ -108,7 +101,6 @@ export function EmergencyPage() {
   const resolving = reports.find(r => r.id === resolvingId)
 
   const active = reports.filter(r => r.status !== 'resolved')
-  const resolved = reports.filter(r => r.status === 'resolved')
 
   return (
     <div className="p-4 md:p-8 max-w-3xl">
@@ -122,11 +114,19 @@ export function EmergencyPage() {
             Aktualisiert alle 15 s
           </p>
         </div>
-        {active.length > 0 && (
-          <span className="bg-red-50 text-[#dc2626] text-[11px] font-semibold tracking-[0.8px] uppercase px-3 py-1 rounded-pill">
-            {active.length} offen
-          </span>
-        )}
+        <div className="flex flex-col items-end gap-2">
+          {active.length > 0 && (
+            <span className="bg-red-50 text-[#dc2626] text-[11px] font-semibold tracking-[0.8px] uppercase px-3 py-1 rounded-pill">
+              {active.length} offen
+            </span>
+          )}
+          <Link
+            to="/admin/emergency/archive"
+            className="text-ink-warm text-[13px] font-medium hover:underline underline-offset-2"
+          >
+            Archiv →
+          </Link>
+        </div>
       </div>
 
       {isLoading && <p className="text-muted text-[15px]">Lade…</p>}
@@ -162,7 +162,7 @@ export function EmergencyPage() {
                     <div className="flex items-center gap-2 mb-2">
                       <span className="text-[13px]">{typeIcon[r.type] ?? '○'}</span>
                       <span className="text-ink font-medium text-[15px]">
-                        {typeLabel[r.type] ?? r.type}
+                        {EMERGENCY_TYPE_LABEL[r.type] ?? r.type}
                       </span>
                       <StatusBadge status={r.status} />
                       <AssigneeChip name={r.assignedToName} />
@@ -261,39 +261,9 @@ export function EmergencyPage() {
         </section>
       )}
 
-      {/* Resolved */}
-      {resolved.length > 0 && (
-        <section>
-          <p className="text-[11px] font-semibold tracking-[0.8px] uppercase text-muted mb-3">
-            Erledigt ({resolved.length})
-          </p>
-          <div className="space-y-1.5">
-            {resolved.map(r => (
-              <div
-                key={r.id}
-                className="bg-surface border border-hairline rounded-xl px-4 py-3"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-body text-[14px]">
-                    {typeIcon[r.type]} {typeLabel[r.type]} — {r.reporterName}
-                  </span>
-                  <span className="flex items-center gap-2">
-                    <AssigneeChip name={r.assignedToName} />
-                    <StatusBadge status={r.status} />
-                  </span>
-                </div>
-                {r.resolvedNote && (
-                  <p className="mt-1.5 text-muted text-[13px] whitespace-pre-wrap">{r.resolvedNote}</p>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
       {resolving && (
         <ResolveEmergencyDialog
-          reportLabel={`${typeLabel[resolving.type] ?? resolving.type} – ${resolving.reporterName}`}
+          reportLabel={`${EMERGENCY_TYPE_LABEL[resolving.type] ?? resolving.type} – ${resolving.reporterName}`}
           isPending={resolve.isPending}
           error={resolve.isError ? resolve.error.message : null}
           onCancel={closeDialog}

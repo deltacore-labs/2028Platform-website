@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EmergencyReport, UserRole } from '../types'
 import { makeUser } from '../test/fixtures'
@@ -44,7 +45,7 @@ function renderPage(role: UserRole, reports: EmergencyReport[], uid = 'uid-me') 
   fetchEmergencyReports.mockResolvedValue(reports)
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <EmergencyPage />
+      <MemoryRouter><EmergencyPage /></MemoryRouter>
     </QueryClientProvider>,
   )
   return userEvent.setup()
@@ -151,11 +152,14 @@ describe('EmergencyPage Workflow', () => {
     })
   })
 
-  it('zeigt die gespeicherte Abschlussnotiz bei erledigten Notfällen', async () => {
-    renderPage('malteser', [
-      makeReport({ status: 'resolved', assignedTo: 'uid-me', assignedToName: 'Anna Schmidt', resolvedNote: 'Person versorgt' }),
-    ])
-    expect(await screen.findByText('Person versorgt')).toBeInTheDocument()
-    expect(screen.getByLabelText('Übernommen von ASC')).toBeInTheDocument()
+  it('verlinkt auf das Notfall-Archiv', async () => {
+    renderPage('malteser', [])
+    expect(await screen.findByRole('link', { name: /Archiv/ })).toHaveAttribute('href', '/admin/emergency/archive')
+  })
+
+  it('zeigt abgeschlossene Notfälle nicht mehr im Dashboard (liegen im Archiv)', async () => {
+    renderPage('malteser', [makeReport({ status: 'resolved', resolvedNote: 'Person versorgt' })])
+    await screen.findByText('Keine offenen Notfälle')
+    expect(screen.queryByText('Person versorgt')).not.toBeInTheDocument()
   })
 })
