@@ -26,12 +26,12 @@ function renderLayout(role: UserRole, extra: Record<string, unknown> = {}) {
   )
 }
 
-const NAV = ['Übersicht', 'Notfälle', 'Ankündigungen', 'Veranstaltungen', 'Nutzende', 'Gruppen', 'Aktivitätsprotokoll']
+const NAV = ['Übersicht', 'Notfälle', 'Ankündigungen', 'Veranstaltungen', 'Nutzende', 'Gruppen', 'Tags', 'Aktivitätsprotokoll']
 
 const VISIBLE: Record<UserRole, string[]> = {
   participant: [],
   leader: ['Übersicht', 'Ankündigungen', 'Veranstaltungen'],
-  miniteam: ['Übersicht', 'Notfälle', 'Ankündigungen', 'Veranstaltungen', 'Nutzende', 'Gruppen'],
+  miniteam: ['Übersicht', 'Notfälle', 'Ankündigungen', 'Veranstaltungen', 'Nutzende', 'Gruppen', 'Tags'],
   malteser: ['Notfälle'],
   admin: NAV,
 }
