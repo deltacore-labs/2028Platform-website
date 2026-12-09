@@ -4,7 +4,7 @@ import { toInitials } from './initials'
 /** Obergrenze der Abschlussnotiz (das Backend setzt aktuell keine Grenze). */
 export const MAX_RESOLUTION_NOTE_LENGTH = 1000
 
-export type ResolveCheck = { allowed: true } | { allowed: false; reason: string }
+export type ResolveCheck = { allowed: true; reason?: undefined } | { allowed: false; reason: string }
 
 /** Übernehmen ist nur bei offenen Notfällen möglich. */
 export function canTakeOver(report: Pick<EmergencyReport, 'status'>): boolean {
