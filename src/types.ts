@@ -145,3 +145,16 @@ export interface AuditLogPage {
   entries: AuditLogEntry[]
   nextCursor: string | null
 }
+
+export type MatrixRoomKind = 'hotel' | 'diocese' | 'group'
+
+/** Matrix-Raum für Leiter, geordnet nach Hotel, Bistum oder Gruppe (Backend-Vertrag: api/matrixRooms.ts). */
+export interface MatrixRoom {
+  id: string
+  name: string
+  kind: MatrixRoomKind
+  /** Bistums-ID (diocese), Gruppen-ID (group) oder null (hotel). */
+  refId: string | null
+  matrixRoomId: string | null
+  leaderUids: string[]
+}
