@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { fetchAllUsers, updateUserRole, updateUserGroup, updateUserDiocese, updateUserName, createUser, deleteUser, setUserBlocked, setUserContactVisibility, resetUserPassword } from '../api/users'
 import { fetchGroups } from '../api/groups'
 import { fetchDioceses } from '../api/dioceses'
-import { fetchTags, createTag, deleteTag, assignTagsToUser } from '../api/tags'
+import { fetchTags, createTag, assignTagsToUser } from '../api/tags'
 import { useAuth } from '../context/AuthContext'
 import type { AppUser, UserRole, Tag } from '../types'
 
@@ -198,11 +198,6 @@ export function UsersPage() {
 
   const createTagMutation = useMutation({
     mutationFn: (name: string) => createTag(name),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tags'] }),
-  })
-
-  const deleteTagMutation = useMutation({
-    mutationFn: (id: string) => deleteTag(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tags'] }),
   })
 
