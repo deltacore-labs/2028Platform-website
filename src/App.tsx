@@ -10,6 +10,7 @@ import { queryClient } from './lib/queryClient'
 const LoginPage = lazy(() => import('./pages/LoginPage').then(m => ({ default: m.LoginPage })))
 const LandingPage = lazy(() => import('./pages/LandingPage').then(m => ({ default: m.LandingPage })))
 const EmergencyPage = lazy(() => import('./pages/EmergencyPage').then(m => ({ default: m.EmergencyPage })))
+const EmergencyArchivePage = lazy(() => import('./pages/EmergencyArchivePage').then(m => ({ default: m.EmergencyArchivePage })))
 const AnnouncementsPage = lazy(() => import('./pages/AnnouncementsPage').then(m => ({ default: m.AnnouncementsPage })))
 const UsersPage = lazy(() => import('./pages/UsersPage').then(m => ({ default: m.UsersPage })))
 const GroupsPage = lazy(() => import('./pages/GroupsPage').then(m => ({ default: m.GroupsPage })))
@@ -62,6 +63,14 @@ export default function App() {
                 element={
                   <ProtectedRoute requiredRole="emergency">
                     <EmergencyPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="emergency/archive"
+                element={
+                  <ProtectedRoute requiredRole="emergency">
+                    <EmergencyArchivePage />
                   </ProtectedRoute>
                 }
               />

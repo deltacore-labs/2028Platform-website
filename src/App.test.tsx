@@ -18,6 +18,7 @@ const stub = (name: string) => ({ [name]: () => <div>PAGE:{name}</div> })
 vi.mock('./pages/LoginPage', () => stub('LoginPage'))
 vi.mock('./pages/LandingPage', () => stub('LandingPage'))
 vi.mock('./pages/EmergencyPage', () => stub('EmergencyPage'))
+vi.mock('./pages/EmergencyArchivePage', () => stub('EmergencyArchivePage'))
 vi.mock('./pages/AnnouncementsPage', () => stub('AnnouncementsPage'))
 vi.mock('./pages/UsersPage', () => stub('UsersPage'))
 vi.mock('./pages/GroupsPage', () => stub('GroupsPage'))
@@ -50,6 +51,7 @@ const ROUTES: [string, string, UserRole[]][] = [
   ['/admin/groups', 'GroupsPage', ['miniteam', 'admin']],
   ['/admin/activity', 'AuditLogPage', ['admin']],
   ['/admin/emergency', 'EmergencyPage', ['malteser', 'miniteam', 'admin']],
+  ['/admin/emergency/archive', 'EmergencyArchivePage', ['malteser', 'miniteam', 'admin']],
 ]
 
 describe('App-Routing und Rollen-Gating', () => {
