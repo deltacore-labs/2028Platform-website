@@ -136,7 +136,7 @@ Das Portal kennt fünf Rollen mit unterschiedlichen Zugriffsrechten:
 | Rolle | Zugang |
 |---|---|
 | `admin` | Vollzugriff inkl. Aktivitätsprotokoll |
-| `miniteam` | Benutzer-, Gruppen- und Kontakt-Verwaltung |
+| `miniteam` | Benutzer-, Gruppen-, Kontakt- und Matrix-Raum-Verwaltung |
 | `leader` | Ankündigungen, Events, Übersicht |
 | `malteser` | Notfallbereich |
 | `participant` | Kein Admin-Zugang |

@@ -27,6 +27,7 @@ vi.mock('./pages/EventsPage', () => stub('EventsPage'))
 vi.mock('./pages/OverviewPage', () => stub('OverviewPage'))
 vi.mock('./pages/LegalPage', () => stub('LegalPage'))
 vi.mock('./pages/AuditLogPage', () => stub('AuditLogPage'))
+vi.mock('./pages/MatrixRoomsPage', () => stub('MatrixRoomsPage'))
 
 import App from './App'
 
@@ -52,6 +53,7 @@ const ROUTES: [string, string, UserRole[]][] = [
   ['/admin/groups', 'GroupsPage', ['miniteam', 'admin']],
   ['/admin/tags', 'TagsPage', ['miniteam', 'admin']],
   ['/admin/contacts', 'ContactsPage', ['miniteam', 'admin']],
+  ['/admin/matrix', 'MatrixRoomsPage', ['miniteam', 'admin']],
   ['/admin/activity', 'AuditLogPage', ['admin']],
   ['/admin/emergency', 'EmergencyPage', ['malteser', 'miniteam', 'admin']],
 ]
