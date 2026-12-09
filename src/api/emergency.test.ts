@@ -4,7 +4,7 @@ const get = vi.fn()
 const put = vi.fn()
 vi.mock('../lib/api', () => ({ apiClient: { get: (...a: unknown[]) => get(...a), put: (...a: unknown[]) => put(...a) } }))
 
-import { fetchEmergencyReports, resolveEmergencyReport, takeOverEmergencyReport } from './emergency'
+import { fetchArchivedEmergencyReports, fetchEmergencyReports, resolveEmergencyReport, takeOverEmergencyReport } from './emergency'
 
 describe('emergency api', () => {
   beforeEach(() => {
@@ -17,6 +17,21 @@ describe('emergency api', () => {
     get.mockResolvedValue({ data: { reports: [{ id: 'a' }] } })
     expect(await fetchEmergencyReports()).toEqual([{ id: 'a' }])
     expect(get).toHaveBeenLastCalledWith('/v1/emergency/reports')
+  })
+
+  it('lädt das Archiv mit include_archived und behält nur abgeschlossene Notfälle', async () => {
+    get.mockResolvedValue({
+      data: {
+        reports: [
+          { id: 'a', status: 'open', createdAt: 3 },
+          { id: 'b', status: 'resolved', createdAt: 1 },
+          { id: 'c', status: 'resolved', createdAt: 2 },
+        ],
+      },
+    })
+    const result = await fetchArchivedEmergencyReports()
+    expect(get).toHaveBeenLastCalledWith('/v1/emergency/reports?include_archived=true')
+    expect(result.map(r => r.id)).toEqual(['c', 'b'])
   })
 
   it('übernimmt per Status in_progress ohne Notiz', async () => {
