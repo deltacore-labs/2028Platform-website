@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext'
 import { EmergencyAlert } from './EmergencyAlert'
 import { ForcePasswordChange } from './ForcePasswordChange'
 
-type IconName = 'overview' | 'emergency' | 'announcements' | 'events' | 'locations' | 'users' | 'groups' | 'contacts' | 'activity'
+type IconName = 'overview' | 'emergency' | 'announcements' | 'events' | 'locations' | 'users' | 'groups' | 'contacts' | 'matrix' | 'activity'
 
 const navSections = [
   {
@@ -31,6 +31,7 @@ const navSections = [
       { to: '/admin/users', label: 'Nutzende', icon: 'users', roles: ['miniteam', 'admin'] },
       { to: '/admin/groups', label: 'Gruppen', icon: 'groups', roles: ['miniteam', 'admin'] },
       { to: '/admin/contacts', label: 'Kontakte', icon: 'contacts', roles: ['miniteam', 'admin'] },
+      { to: '/admin/matrix', label: 'Matrix-Räume', icon: 'matrix', roles: ['miniteam', 'admin'] },
     ],
   },
   {
@@ -100,6 +101,12 @@ function Icon({ name, className = 'h-[18px] w-[18px]' }: { name: IconName; class
         <rect x="4" y="3" width="16" height="18" rx="3" />
         <circle cx="12" cy="10" r="2.5" />
         <path d="M7.5 17a4.5 4.5 0 0 1 9 0M2 8h2M2 12h2M2 16h2" />
+      </>
+    ),
+    matrix: (
+      <>
+        <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />
+        <path d="M8.5 11h7M8.5 14h4" />
       </>
     ),
     activity: (
