@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeUser } from '../test/fixtures'
@@ -24,10 +25,10 @@ const BUS = { id: 't1', name: 'Bus 16' }
 const KUECHE = { id: 't2', name: 'Küche' }
 const LEER = { id: 't3', name: 'Leer' }
 
-function renderPage() {
+function renderPage(url = '/announcements') {
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <AnnouncementsPage />
+      <MemoryRouter initialEntries={[url]}><AnnouncementsPage /></MemoryRouter>
     </QueryClientProvider>,
   )
 }
@@ -59,6 +60,12 @@ describe('AnnouncementsPage: Tag-Zielgruppe', () => {
     })
     post.mockReset().mockResolvedValue({ data: {} })
     useAuth.mockReturnValue({ appUser: makeUser('miniteam') })
+  })
+
+  it('öffnet das Formular mit vorausgewählten Tags aus ?tags=', async () => {
+    renderPage('/announcements?tags=t2')
+    expect(await screen.findByPlaceholderText('Ankündigungstext…')).toBeTruthy()
+    expect(await screen.findByTestId('recipient-preview')).toHaveTextContent('2 Personen')
   })
 
   it('zeigt ohne Auswahl alle Personen als Empfänger', async () => {

@@ -65,6 +65,16 @@ describe('UsersPage: Tags', () => {
     expect(screen.getByText('Berta')).toBeTruthy()
   })
 
+  it('verlinkt bei Tag-Filter auf die Ankündigung mit vorausgewähltem Tag', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Anna')
+    expect(screen.queryByRole('link', { name: /Nachricht an/ })).toBeNull()
+    await user.click(await screen.findByRole('button', { name: /Küche/ }))
+    const link = await screen.findByRole('link', { name: /Nachricht an \d+ Person/ })
+    expect(link.getAttribute('href')).toBe('/announcements?tags=t2')
+  })
+
   it('fügt mehreren ausgewählten Personen auf einmal einen Tag hinzu', async () => {
     const user = userEvent.setup()
     renderPage()

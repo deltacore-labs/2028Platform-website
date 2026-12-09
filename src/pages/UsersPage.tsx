@@ -538,6 +538,8 @@ export function UsersPage() {
     return true
   })
   const filtered = filterUsersByTags(baseFiltered, selectedTagIds)
+  // Die Ankündigung richtet sich nur nach den Tags, nicht nach Suche/Rollenfilter.
+  const tagRecipientCount = filterUsersByTags(users, selectedTagIds).length
 
   const hasActiveFilter = search || filterRole || filterDiocese || filterGroup || filterAuthMethod || selectedTagIds.length > 0
   const groupTags = allTags.filter(isGroupTag)
@@ -835,13 +837,21 @@ export function UsersPage() {
             )}
           </div>
           {selectedTagIds.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setSelectedTagIds([])}
-              className="mt-2 text-[12px] text-muted hover:text-ink transition-colors underline"
-            >
-              Tag-Auswahl zurücksetzen
-            </button>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <Link
+                to={`/announcements?tags=${selectedTagIds.map(encodeURIComponent).join(',')}`}
+                className="px-3 py-1.5 rounded-lg bg-ink text-white text-[12px] font-medium hover:opacity-90 transition-opacity"
+              >
+                Nachricht an {tagRecipientCount} {tagRecipientCount === 1 ? 'Person' : 'Personen'} senden
+              </Link>
+              <button
+                type="button"
+                onClick={() => setSelectedTagIds([])}
+                className="text-[12px] text-muted hover:text-ink transition-colors underline"
+              >
+                Tag-Auswahl zurücksetzen
+              </button>
+            </div>
           )}
         </div>
       )}
