@@ -111,7 +111,14 @@ export interface EmergencyReport {
   lng: number | null
   status: EmergencyStatus
   createdAt: number
+  /** UID des Übernehmers (gesetzt, sobald der Notfall übernommen wurde). */
   assignedTo: string | null
+  /** Voller Name des Übernehmers – im UI nur als Kürzel anzeigen (siehe lib/initials). */
+  assignedToName?: string
+  /** Abschlussnotiz „Was wurde gemacht?“ (Feld `resolvedNote` am Backend). */
+  resolvedNote?: string
+  /** ISO-Zeitstempel, falls der Notfall archiviert wurde. */
+  archivedAt?: string | null
 }
 
 export interface AppEvent {
