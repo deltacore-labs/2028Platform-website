@@ -77,7 +77,20 @@ export interface Announcement {
   targetTags?: Tag[]
   requiresAcknowledgment?: boolean
   acknowledgmentTargetRoles?: UserRole[]
+  /** Bestimmte Gruppen, von denen eine Rückmeldung angefordert wird (Backend-Vertrag, siehe api/announcements.ts). */
+  acknowledgmentTargetGroupIds?: string[]
   acknowledgmentCount?: number
+}
+
+/** Eine Person, von der eine Rückmeldung angefordert wurde, samt Status. */
+export interface AcknowledgmentRecipient {
+  uid: string
+  name: string
+  role: UserRole
+  groupId: string | null
+  groupName: string | null
+  /** Unix-Sekunden; null = noch nicht geantwortet. */
+  acknowledgedAt: number | null
 }
 
 export interface EmergencyReport {
