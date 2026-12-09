@@ -1,12 +1,14 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { fetchAllUsers, updateUserRole, updateUserGroup, updateUserDiocese, updateUserName, createUser, deleteUser, setUserBlocked, setUserContactVisibility, resetUserPassword } from '../api/users'
 import { fetchGroups } from '../api/groups'
 import { fetchDioceses } from '../api/dioceses'
-import { fetchTags, createTag, assignTagsToUser } from '../api/tags'
+import { fetchTags, createTag, assignTagsToUser, bulkUpdateUserTags, describeTagError, type BulkTagResult } from '../api/tags'
 import { useAuth } from '../context/AuthContext'
 import type { AppUser, UserRole, Tag } from '../types'
 import { isGroupTag, filterUsersByTags } from '../lib/tagFilter'
+import { countUsersPerTag, matchesUserSearch } from '../lib/tagStats'
 
 const roleLabel: Record<UserRole, string> = {
   participant: 'Teilnehmer/in',
@@ -29,13 +31,12 @@ const NO_DIOCESE = '__none__'
 interface TagEditModalProps {
   user: AppUser
   allTags: Tag[]
-  isAdmin: boolean
   onSave: (tagIds: string[]) => void
   onClose: () => void
   onCreateTag: (name: string) => void
 }
 
-function TagEditModal({ user, allTags, isAdmin, onSave, onClose, onCreateTag }: TagEditModalProps) {
+function TagEditModal({ user, allTags, onSave, onClose, onCreateTag }: TagEditModalProps) {
   const [localTagIds, setLocalTagIds] = useState<string[]>(
     () => user.tags?.map(t => t.id) ?? [],
   )
@@ -94,25 +95,23 @@ function TagEditModal({ user, allTags, isAdmin, onSave, onClose, onCreateTag }: 
           })}
         </div>
 
-        {isAdmin && (
-          <div className="flex gap-2 mb-5">
-            <input
-              type="text"
-              placeholder="Neuer Tag…"
-              value={newTagName}
-              onChange={e => setNewTagName(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') handleCreateTag() }}
-              className="flex-1 bg-surface text-ink rounded-lg px-3 py-2 border border-hairline-strong text-[13px] focus:outline-none focus:border-ink transition-colors placeholder:text-muted-soft"
-            />
-            <button
-              onClick={handleCreateTag}
-              disabled={newTagName.trim().length < 1}
-              className="bg-ink-warm hover:bg-ink disabled:opacity-40 text-white text-[13px] font-medium px-3 py-2 rounded-lg transition-colors"
-            >
-              Anlegen
-            </button>
-          </div>
-        )}
+        <div className="flex gap-2 mb-5">
+          <input
+            type="text"
+            placeholder="Neuer Tag…"
+            value={newTagName}
+            onChange={e => setNewTagName(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') handleCreateTag() }}
+            className="flex-1 bg-surface text-ink rounded-lg px-3 py-2 border border-hairline-strong text-[13px] focus:outline-none focus:border-ink transition-colors placeholder:text-muted-soft"
+          />
+          <button
+            onClick={handleCreateTag}
+            disabled={newTagName.trim().length < 1}
+            className="bg-ink-warm hover:bg-ink disabled:opacity-40 text-white text-[13px] font-medium px-3 py-2 rounded-lg transition-colors"
+          >
+            Anlegen
+          </button>
+        </div>
 
         <div className="flex gap-2 justify-end">
           <button
@@ -126,6 +125,85 @@ function TagEditModal({ user, allTags, isAdmin, onSave, onClose, onCreateTag }: 
             className="bg-ink-warm hover:bg-ink text-white text-[14px] font-medium px-4 py-2 rounded-lg transition-colors"
           >
             Speichern
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+interface BulkTagModalProps {
+  mode: 'add' | 'remove'
+  users: AppUser[]
+  allTags: Tag[]
+  pending: boolean
+  onConfirm: (tagIds: string[]) => void
+  onClose: () => void
+}
+
+function BulkTagModal({ mode, users, allTags, pending, onConfirm, onClose }: BulkTagModalProps) {
+  const [chosen, setChosen] = useState<string[]>([])
+  const counts = countUsersPerTag(users)
+  // Gruppen-Tags werden vom System vergeben und sind hier nie wählbar.
+  const candidates = allTags.filter(t => !isGroupTag(t) && (mode === 'add' || counts.has(t.id)))
+  const verb = mode === 'add' ? 'hinzufügen' : 'entfernen'
+
+  function toggle(id: string) {
+    setChosen(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]))
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" role="dialog" aria-modal="true" aria-label={`Tags ${verb}`}>
+      <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl">
+        <h3 className="font-display text-[18px] text-ink mb-1" style={{ fontWeight: 500 }}>
+          Tags {verb}
+        </h3>
+        <p className="text-muted text-[13px] mb-4">
+          {users.length} {users.length === 1 ? 'Person' : 'Personen'} ausgewählt
+        </p>
+
+        <div className="flex flex-wrap gap-2 mb-4 min-h-[40px]">
+          {candidates.length === 0 && (
+            <p className="text-muted-soft text-[13px] italic">
+              {mode === 'add'
+                ? 'Noch keine Tags vorhanden. Tags lassen sich unter „Tags“ anlegen.'
+                : 'Die ausgewählten Personen haben keine entfernbaren Tags.'}
+            </p>
+          )}
+          {candidates.map(tag => {
+            const selected = chosen.includes(tag.id)
+            return (
+              <button
+                key={tag.id}
+                type="button"
+                onClick={() => toggle(tag.id)}
+                aria-pressed={selected}
+                className={`rounded-full text-[12px] font-medium px-3 py-1 transition-colors border ${
+                  selected
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : 'bg-blue-50 text-blue-700 border-blue-100 hover:border-blue-300'
+                }`}
+              >
+                {tag.name}
+                {mode === 'remove' && <span className="ml-1 opacity-70">({counts.get(tag.id)})</span>}
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="flex gap-2 justify-end">
+          <button
+            onClick={onClose}
+            className="text-[14px] text-muted hover:text-ink px-4 py-2 rounded-lg border border-hairline-strong hover:border-ink transition-colors"
+          >
+            Abbrechen
+          </button>
+          <button
+            onClick={() => onConfirm(chosen)}
+            disabled={chosen.length === 0 || pending}
+            className="bg-ink-warm hover:bg-ink disabled:opacity-40 text-white text-[14px] font-medium px-4 py-2 rounded-lg transition-colors"
+          >
+            {pending ? 'Wird gespeichert…' : mode === 'add' ? 'Hinzufügen' : 'Entfernen'}
           </button>
         </div>
       </div>
@@ -149,6 +227,7 @@ export function UsersPage() {
   const queryClient = useQueryClient()
   const { appUser } = useAuth()
   const isAdmin = appUser?.role === 'admin'
+  const canManageTags = appUser?.role === 'miniteam' || appUser?.role === 'admin'
 
   const [newName, setNewName] = useState('')
   const [newEmail, setNewEmail] = useState('')
@@ -180,6 +259,9 @@ export function UsersPage() {
   const [actionError, setActionError] = useState<string | null>(null)
 
   const [editingTagsUid, setEditingTagsUid] = useState<string | null>(null)
+  const [selectedUids, setSelectedUids] = useState<string[]>([])
+  const [bulkMode, setBulkMode] = useState<'add' | 'remove' | null>(null)
+  const [bulkResult, setBulkResult] = useState<{ mode: 'add' | 'remove'; result: BulkTagResult } | null>(null)
 
   const { data: users = [] as AppUser[], isLoading, error } = useQuery<AppUser[]>({
     queryKey: ['users'],
@@ -206,11 +288,30 @@ export function UsersPage() {
     mutationFn: ({ uid, tagIds }: { uid: string; tagIds: string[] }) =>
       assignTagsToUser(uid, tagIds),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
+    onError: (err: unknown) => setActionError(`Tags konnten nicht gespeichert werden: ${describeTagError(err, 'create')}`),
+  })
+
+  const bulkMutation = useMutation({
+    mutationFn: ({ users: targets, mode, tagIds }: { users: AppUser[]; mode: 'add' | 'remove'; tagIds: string[] }) =>
+      bulkUpdateUserTags(targets, mode === 'add' ? { add: tagIds, remove: [] } : { add: [], remove: tagIds }),
+    onSuccess: (result, { mode, users: targets }) => {
+      setBulkMode(null)
+      setBulkResult({ mode, result })
+      const failedUids = new Set(result.failed.map(f => f.uid))
+      // Fehlgeschlagene bleiben ausgewählt, damit die Aktion wiederholt werden kann.
+      setSelectedUids(targets.map(u => u.uid).filter(uid => failedUids.has(uid)))
+      queryClient.invalidateQueries({ queryKey: ['users'] })
+    },
+    onError: (err: unknown) => {
+      setBulkMode(null)
+      setActionError(`Sammelaktion fehlgeschlagen: ${describeTagError(err, 'create')}`)
+    },
   })
 
   const createTagMutation = useMutation({
     mutationFn: (name: string) => createTag(name),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tags'] }),
+    onError: (err: unknown) => setActionError(`Tag konnte nicht angelegt werden: ${describeTagError(err, 'create')}`),
   })
 
   const nameMutation = useMutation({
@@ -426,7 +527,7 @@ export function UsersPage() {
   }
 
   const baseFiltered = users.filter(u => {
-    if (search && !u.name.toLowerCase().includes(search.toLowerCase())) return false
+    if (!matchesUserSearch(u, search)) return false
     if (filterRole && u.role !== filterRole) return false
     if (filterDiocese === NO_DIOCESE && u.dioceseId !== null) return false
     if (filterDiocese && filterDiocese !== NO_DIOCESE && u.dioceseId !== filterDiocese) return false
@@ -441,6 +542,21 @@ export function UsersPage() {
 
   function toggleSelectedTag(id: string) {
     setSelectedTagIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
+  }
+
+  const selectedSet = new Set(selectedUids)
+  // Sammelaktionen wirken nur auf sichtbare (gefilterte) Personen.
+  const selectedUsers = filtered.filter(u => selectedSet.has(u.uid))
+  const allFilteredSelected = filtered.length > 0 && selectedUsers.length === filtered.length
+
+  function toggleUser(uid: string) {
+    setBulkResult(null)
+    setSelectedUids(prev => (prev.includes(uid) ? prev.filter(x => x !== uid) : [...prev, uid]))
+  }
+
+  function toggleAllFiltered() {
+    setBulkResult(null)
+    setSelectedUids(allFilteredSelected ? [] : filtered.map(u => u.uid))
   }
 
   function renderFilterChip(tag: Tag) {
@@ -628,7 +744,7 @@ export function UsersPage() {
       <div className="flex gap-3 flex-wrap mb-4">
         <input
           type="text"
-          placeholder="Name suchen…"
+          placeholder="Name oder Tag suchen…"
           value={search}
           onChange={e => setSearch(e.target.value)}
           className={`flex-1 min-w-[160px] ${inputClass}`}
@@ -680,6 +796,11 @@ export function UsersPage() {
 
       {allTags.length > 0 && (
         <div className="mb-4 rounded-xl border border-hairline bg-surface px-4 py-3">
+          {canManageTags && (
+            <Link to="/admin/tags" className="float-right text-[12px] text-muted hover:text-ink underline">
+              Tags verwalten
+            </Link>
+          )}
           <p className="text-[11px] font-semibold tracking-[0.8px] uppercase text-muted mb-2">
             Nach Tags filtern
             <span className="ml-2 normal-case font-normal tracking-normal text-muted-soft">
@@ -720,12 +841,69 @@ export function UsersPage() {
         </div>
       )}
 
+      {bulkResult && (
+        <div
+          role="status"
+          className={`rounded-xl border p-3 mb-4 text-[13px] flex items-start justify-between gap-3 ${
+            bulkResult.result.failed.length > 0 ? 'bg-red-50 border-red-100 text-[#dc2626]' : 'bg-green-50 border-green-100 text-green-800'
+          }`}
+        >
+          <p>
+            {bulkResult.result.updated} {bulkResult.result.updated === 1 ? 'Person' : 'Personen'}{' '}
+            {bulkResult.mode === 'add' ? 'getaggt' : 'bereinigt'}
+            {bulkResult.result.unchanged > 0 && `, ${bulkResult.result.unchanged} unverändert`}
+            {bulkResult.result.failed.length > 0 &&
+              `, ${bulkResult.result.failed.length} fehlgeschlagen (${[...new Set(bulkResult.result.failed.map(f => f.error))].join('; ')})`}
+            .
+          </p>
+          <button onClick={() => setBulkResult(null)} aria-label="Meldung schließen" className="opacity-70 hover:opacity-100">✕</button>
+        </div>
+      )}
+
+      {canManageTags && selectedUsers.length > 0 && (
+        <div className="mb-4 rounded-xl border border-hairline bg-surface px-4 py-3 flex items-center gap-3 flex-wrap">
+          <p className="text-[13px] text-ink font-medium">
+            {selectedUsers.length} {selectedUsers.length === 1 ? 'Person' : 'Personen'} ausgewählt
+          </p>
+          <button
+            onClick={() => setBulkMode('add')}
+            className="text-[13px] bg-ink-warm hover:bg-ink text-white px-3 py-1.5 rounded-pill transition-colors font-medium"
+          >
+            Tags hinzufügen
+          </button>
+          <button
+            onClick={() => setBulkMode('remove')}
+            className="text-[13px] text-ink border border-hairline-strong hover:border-ink px-3 py-1.5 rounded-pill transition-colors"
+          >
+            Tags entfernen
+          </button>
+          <button
+            onClick={() => setSelectedUids([])}
+            className="text-[13px] text-muted hover:text-ink transition-colors px-2 py-1.5"
+          >
+            Auswahl aufheben
+          </button>
+        </div>
+      )}
+
       {/* Table */}
       <div className="overflow-x-auto rounded-xl border border-hairline">
         <div className="bg-surface min-w-[760px]">
           <table className="w-full text-[14px]">
           <thead>
             <tr className="border-b border-hairline">
+              {canManageTags && (
+                <th className="w-10 pl-5 py-3">
+                  <input
+                    type="checkbox"
+                    aria-label="Alle angezeigten Personen auswählen"
+                    checked={allFilteredSelected}
+                    onChange={toggleAllFiltered}
+                    disabled={filtered.length === 0}
+                    className="rounded"
+                  />
+                </th>
+              )}
               <th className="text-left px-5 py-3 text-[11px] font-semibold tracking-[0.8px] uppercase text-muted">Name</th>
               <th className="text-left px-5 py-3 text-[11px] font-semibold tracking-[0.8px] uppercase text-muted">Rolle</th>
               <th className="text-left px-5 py-3 text-[11px] font-semibold tracking-[0.8px] uppercase text-muted">Gruppe</th>
@@ -739,7 +917,18 @@ export function UsersPage() {
           </thead>
           <tbody className="divide-y divide-hairline">
             {filtered.map(u => (
-              <tr key={u.uid} className="hover:bg-canvas-soft transition-colors">
+              <tr key={u.uid} className={`hover:bg-canvas-soft transition-colors ${selectedSet.has(u.uid) ? 'bg-canvas-soft' : ''}`}>
+                {canManageTags && (
+                  <td className="w-10 pl-5 py-3.5">
+                    <input
+                      type="checkbox"
+                      aria-label={`${u.name} auswählen`}
+                      checked={selectedSet.has(u.uid)}
+                      onChange={() => toggleUser(u.uid)}
+                      className="rounded"
+                    />
+                  </td>
+                )}
                 {/* Name cell — inline editing */}
                 <td className="px-5 py-3.5">
                   {editingNameUid === u.uid ? (
@@ -956,7 +1145,7 @@ export function UsersPage() {
                         {t.name}
                       </span>
                     ))}
-                    {(appUser?.role === 'miniteam' || appUser?.role === 'admin') && (
+                    {canManageTags && (
                       <button
                         onClick={() => setEditingTagsUid(u.uid)}
                         className="rounded-full border border-hairline-strong text-muted text-[11px] px-2 py-0.5 hover:border-ink hover:text-ink transition-colors"
@@ -1026,7 +1215,7 @@ export function UsersPage() {
             ))}
             {filtered.length === 0 && !isLoading && (
               <tr>
-                <td colSpan={isAdmin ? 7 : 6} className="px-5 py-6 text-muted text-[14px] text-center">
+                <td colSpan={(isAdmin ? 7 : 6) + (canManageTags ? 1 : 0)} className="px-5 py-6 text-muted text-[14px] text-center">
                   Keine Nutzenden gefunden.
                 </td>
               </tr>
@@ -1048,6 +1237,17 @@ export function UsersPage() {
         </div>
       )}
 
+      {bulkMode && (
+        <BulkTagModal
+          mode={bulkMode}
+          users={selectedUsers}
+          allTags={allTags}
+          pending={bulkMutation.isPending}
+          onConfirm={tagIds => bulkMutation.mutate({ users: selectedUsers, mode: bulkMode, tagIds })}
+          onClose={() => setBulkMode(null)}
+        />
+      )}
+
       {editingTagsUid && (() => {
         const user = users.find(u => u.uid === editingTagsUid)
         if (!user) return null
@@ -1055,7 +1255,6 @@ export function UsersPage() {
           <TagEditModal
             user={user}
             allTags={allTags}
-            isAdmin={isAdmin}
             onSave={(tagIds) => {
               assignTagsMutation.mutate(
                 { uid: editingTagsUid, tagIds },
