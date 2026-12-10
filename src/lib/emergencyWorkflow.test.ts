@@ -4,6 +4,7 @@ import { makeUser } from '../test/fixtures'
 import {
   MAX_RESOLUTION_NOTE_LENGTH,
   canTakeOver,
+  canViewDetails,
   checkCanResolve,
   validateResolutionNote,
 } from './emergencyWorkflow'
@@ -65,9 +66,9 @@ describe('checkCanResolve', () => {
     expect(result.reason).toBe('Der Notfall muss zuerst übernommen werden.')
   })
 
-  it('erlaubt dem Admin das Abschließen fremder und offener Notfälle', () => {
+  it('erlaubt dem Admin das Abschließen fremder, laufender Notfälle – offene müssen auch für ihn erst übernommen werden', () => {
     const admin = makeUser('admin', { uid: 'uid-admin' })
-    expect(checkCanResolve(makeReport({ status: 'open' }), admin).allowed).toBe(true)
+    expect(checkCanResolve(makeReport({ status: 'open' }), admin).allowed).toBe(false)
     expect(checkCanResolve(makeReport({ status: 'in_progress', assignedTo: 'uid-2' }), admin).allowed).toBe(true)
   })
 
@@ -79,6 +80,27 @@ describe('checkCanResolve', () => {
 
   it('verweigert ohne angemeldeten Nutzer', () => {
     expect(checkCanResolve(makeReport({ status: 'in_progress', assignedTo: 'uid-1' }), null).allowed).toBe(false)
+  })
+})
+
+describe('canViewDetails', () => {
+  const malteser = makeUser('malteser', { uid: 'uid-1' })
+
+  it('zeigt bei offenen Notfällen für niemanden Details, auch nicht für Admins', () => {
+    expect(canViewDetails(makeReport({ status: 'open' }), malteser)).toBe(false)
+    expect(canViewDetails(makeReport({ status: 'open' }), makeUser('admin'))).toBe(false)
+  })
+
+  it('zeigt dem Übernehmer und Admins die Details, anderen nicht', () => {
+    const report = makeReport({ status: 'in_progress', assignedTo: 'uid-1' })
+    expect(canViewDetails(report, malteser)).toBe(true)
+    expect(canViewDetails(report, makeUser('admin', { uid: 'uid-admin' }))).toBe(true)
+    expect(canViewDetails(report, makeUser('miniteam', { uid: 'uid-2' }))).toBe(false)
+    expect(canViewDetails(report, null)).toBe(false)
+  })
+
+  it('lässt erledigte Notfälle sichtbar', () => {
+    expect(canViewDetails(makeReport({ status: 'resolved', assignedTo: 'uid-2' }), malteser)).toBe(true)
   })
 })
 
