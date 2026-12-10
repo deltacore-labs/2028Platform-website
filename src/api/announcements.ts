@@ -7,8 +7,12 @@ export const fetchAnnouncements = (includeArchived = false, includeManaged = fal
   if (includeManaged) params.set('include_managed', 'true')
   const query = params.toString()
   return apiClient
-    .get<{ announcements: Announcement[] }>(`/v1/announcements${query ? `?${query}` : ''}`)
-    .then(r => [...(r.data.announcements ?? [])].sort((a, b) => b.createdAt - a.createdAt))
+    .get<Announcement[] | { announcements?: Announcement[] | null }>(`/v1/announcements${query ? `?${query}` : ''}`)
+    .then(r => {
+      // Das Backend liefert ein reines Array; der Objekt-Wrapper bleibt als Fallback erhalten.
+      const list = Array.isArray(r.data) ? r.data : (r.data.announcements ?? [])
+      return [...list].sort((a, b) => b.createdAt - a.createdAt)
+    })
 }
 
 export const createAnnouncement = (payload: {

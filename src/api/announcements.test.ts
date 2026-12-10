@@ -20,6 +20,12 @@ describe('fetchAnnouncements', () => {
     expect(result.map(a => a.id)).toEqual(['c', 'b', 'a'])
   })
 
+  it('liest die echte Backend-Antwort (reines Array)', async () => {
+    get.mockResolvedValue({ data: [ann('a', 100), ann('c', 300), ann('b', 200)] })
+    const result = await fetchAnnouncements()
+    expect(result.map(a => a.id)).toEqual(['c', 'b', 'a'])
+  })
+
   it('verändert die Server-Antwort nicht (Kopie)', async () => {
     const original = [ann('a', 1), ann('b', 2)]
     get.mockResolvedValue({ data: { announcements: original } })
