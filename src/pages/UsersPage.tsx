@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { fetchAllUsers, updateUserRole, updateUserGroup, updateUserDiocese, updateUserName, createUser, deleteUser, setUserBlocked, setUserContactVisibility, resetUserPassword } from '../api/users'
+import { fetchAllUsers, updateUserRole, updateUserGroup, updateUserDiocese, updateUserName, createUser, deleteUser, setUserBlocked, setUserContactVisibility, resetUserPassword, setDioceseAdmin } from '../api/users'
 import { fetchGroups } from '../api/groups'
 import { fetchDioceses } from '../api/dioceses'
 import { fetchTags, createTag, assignTagsToUser, bulkUpdateUserTags, describeTagError, type BulkTagResult } from '../api/tags'
@@ -470,6 +470,12 @@ export function UsersPage() {
       queryClient.setQueryData(['users'], context?.previous)
       setActionError(err.message)
     },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
+  })
+
+  const dioceseAdminMutation = useMutation({
+    mutationFn: ({ uid, isDioceseAdmin }: { uid: string; isDioceseAdmin: boolean }) => setDioceseAdmin(uid, isDioceseAdmin),
+    onError: (err: Error) => setActionError(err.message),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
   })
 
@@ -1048,6 +1054,9 @@ export function UsersPage() {
                       <span className={`px-2.5 py-0.5 rounded-pill text-[11px] font-semibold tracking-[0.6px] uppercase ${roleBadge[u.role]}`}>
                         {roleLabel[u.role]}
                       </span>
+                      {u.isDioceseAdmin && (
+                        <span className="px-2 py-0.5 rounded-pill border border-primary text-[11px] font-semibold text-primary">Bistums-Admin</span>
+                      )}
                       <button
                         onClick={() => setEditingRoleUid(u.uid)}
                         className="opacity-0 group-hover:opacity-100 transition-opacity text-[11px] text-muted hover:text-ink px-1.5 py-0.5 rounded hover:bg-canvas"
@@ -1189,6 +1198,21 @@ export function UsersPage() {
                 </td>
                 <td className="px-5 py-3.5">
                   <div className="flex gap-1.5">
+                    {/* Bistums-Admin ernennen: nur globaler Admin, nur Miniteam mit Bistum */}
+                    {isAdmin && u.role === 'miniteam' && u.dioceseId && (
+                      <button
+                        onClick={() => dioceseAdminMutation.mutate({ uid: u.uid, isDioceseAdmin: !u.isDioceseAdmin })}
+                        disabled={dioceseAdminMutation.isPending}
+                        className={`text-[12px] disabled:opacity-40 px-2 py-1 rounded hover:bg-canvas transition-colors border ${
+                          u.isDioceseAdmin ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink hover:border-hairline-strong'
+                        }`}
+                        title={u.isDioceseAdmin ? 'Bistums-Admin entziehen' : 'Zum Bistums-Admin ernennen (darf das Design des Bistums ändern)'}
+                        aria-pressed={!!u.isDioceseAdmin}
+                      >
+                        🎨
+                      </button>
+                    )}
+
                     {/* Reset password (nicht für Geräte ohne Konto) */}
                     {u.isAnonymous ? null : resetSuccessUid === u.uid ? (
                       <span className="text-[12px] text-[#16a34a] px-2 py-1">✓ E-Mail gesendet</span>

@@ -5,7 +5,7 @@ import type { UserRole } from '../types'
 
 interface Props {
   children: React.ReactNode
-  requiredRole?: UserRole | 'emergency'
+  requiredRole?: UserRole | 'emergency' | 'dioceseAdmin'
 }
 
 export function ProtectedRoute({ children, requiredRole }: Props) {
@@ -34,6 +34,18 @@ export function ProtectedRoute({ children, requiredRole }: Props) {
         <div className="text-red-700 bg-red-50 border border-red-200 rounded-xl p-6 text-center">
           <p className="font-semibold text-lg">Zugriff verweigert</p>
           <p className="text-sm mt-1 text-red-500">Diese Seite ist nur für Administratoren.</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (requiredRole === 'dioceseAdmin' && !(appUser?.role === 'miniteam' && appUser.isDioceseAdmin)) {
+    if (redirectDeniedMalteser) return redirectDeniedMalteser
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-red-700 bg-red-50 border border-red-200 rounded-xl p-6 text-center">
+          <p className="font-semibold text-lg">Zugriff verweigert</p>
+          <p className="text-sm mt-1 text-red-500">Diese Seite ist nur für Bistums-Admins.</p>
         </div>
       </div>
     )

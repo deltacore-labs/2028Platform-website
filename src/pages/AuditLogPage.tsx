@@ -22,6 +22,7 @@ const actionLabels: Record<string, string> = {
   'diocese.created': 'hat ein Bistum erstellt',
   'diocese.updated': 'hat ein Bistum geändert',
   'diocese.deleted': 'hat ein Bistum gelöscht',
+  'diocese.theme_changed': 'hat das Design eines Bistums geändert',
   'diocese.reordered': 'hat die Reihenfolge der Bistümer geändert',
   'user.created': 'hat eine Person angelegt',
   'user.updated': 'hat eine Person geändert',

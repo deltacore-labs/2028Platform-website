@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext'
 import { EmergencyAlert } from './EmergencyAlert'
 import { ForcePasswordChange } from './ForcePasswordChange'
 
-type IconName = 'overview' | 'emergency' | 'announcements' | 'events' | 'locations' | 'users' | 'groups' | 'tags' | 'contacts' | 'matrix' | 'activity'
+type IconName = 'overview' | 'emergency' | 'announcements' | 'events' | 'locations' | 'users' | 'groups' | 'tags' | 'contacts' | 'matrix' | 'activity' | 'appearance'
 
 const navSections = [
   {
@@ -39,6 +39,7 @@ const navSections = [
     label: 'Administration',
     items: [
       { to: '/admin/activity', label: 'Aktivitätsprotokoll', icon: 'activity', roles: ['admin'] },
+      { to: '/admin/appearance', label: 'Darstellung', icon: 'appearance', roles: ['miniteam'], dioceseAdminOnly: true },
     ],
   },
 ] as const
@@ -116,6 +117,14 @@ function Icon({ name, className = 'h-[18px] w-[18px]' }: { name: IconName; class
         <path d="M8.5 11h7M8.5 14h4" />
       </>
     ),
+    appearance: (
+      <>
+        <path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H16a5 5 0 0 0 5-5c0-3.9-4-7-9-7Z" />
+        <circle cx="7.5" cy="11" r="1" />
+        <circle cx="10" cy="7" r="1" />
+        <circle cx="15" cy="7" r="1" />
+      </>
+    ),
     activity: (
       <>
         <path d="M9 4h6M9 8h6M9 12h3" />
@@ -165,7 +174,10 @@ export function Layout() {
   const visibleSections = navSections
     .map(section => ({
       ...section,
-      items: section.items.filter(item => (item.roles as readonly string[]).includes(role)),
+      items: section.items.filter(item =>
+        (item.roles as readonly string[]).includes(role) &&
+        (!('dioceseAdminOnly' in item) || appUser?.isDioceseAdmin === true),
+      ),
     }))
     .filter(section => section.items.length > 0)
 
