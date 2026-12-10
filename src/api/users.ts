@@ -16,7 +16,7 @@ export type ApiUser = {
   blocked: number
   show_in_contacts: boolean
   last_seen_at: number | null
-  tags?: Array<{ id: string; name: string; groupId?: string | null; dioceseId?: string | null }>
+  tags?: Array<{ id: string; name: string; groupId?: string | null; role?: UserRole | null; dioceseId?: string | null }>
 }
 
 export type CreateUserResult = {
@@ -54,6 +54,7 @@ export const mapApiUser = (u: ApiUser): AppUser => ({
     id: t.id,
     name: t.name,
     groupId: t.groupId ?? null,
+    role: t.role ?? null,
     dioceseId: t.dioceseId ?? null,
     createdBy: '',
     createdAt: '',

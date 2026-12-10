@@ -31,6 +31,7 @@ const person = (uid: string, tags: Tag[]): AppUser => ({ uid, name: uid, isAnony
 const bus = tag('t1', 'Bus 16')
 const leer = tag('t2', 'Küche')
 const grp = tag('t3', 'Gruppe Nord', 'g1')
+const rolle: Tag = { ...tag('role-leader', 'Leiter'), role: 'leader' }
 
 function renderPage() {
   return render(
@@ -67,6 +68,17 @@ describe('TagsPage', () => {
     expect(within(groupRow).getByText('Gruppen-Tag')).toBeTruthy()
     expect(within(groupRow).queryByRole('button', { name: /umbenennen/i })).toBeNull()
     expect(within(groupRow).queryByRole('button', { name: /löschen/i })).toBeNull()
+  })
+
+  it('kennzeichnet Rollen-Tags und sperrt sie', async () => {
+    fetchTags.mockResolvedValue([bus, grp, rolle])
+    renderPage()
+    await screen.findByText('Leiter')
+    const roleRow = row('Leiter')
+    expect(within(roleRow).getByText('Rollen-Tag')).toBeTruthy()
+    expect(within(roleRow).queryByRole('button', { name: /umbenennen/i })).toBeNull()
+    expect(within(roleRow).queryByRole('button', { name: /löschen/i })).toBeNull()
+    expect(screen.getByText('3 Tags · 1 selbst angelegt')).toBeTruthy()
   })
 
   it('legt einen Tag an', async () => {
