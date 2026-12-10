@@ -183,7 +183,7 @@ export function Layout() {
 
       <button
         type="button"
-        className={`fixed inset-0 z-20 bg-ink/25 backdrop-blur-[2px] transition-opacity duration-200 md:hidden ${
+        className={`fixed inset-0 z-20 bg-ink/25 transition-opacity duration-200 md:hidden ${
           mobileMenuOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
         }`}
         onClick={() => setMobileMenuOpen(false)}
@@ -192,19 +192,19 @@ export function Layout() {
       />
 
       <aside
-        className={`admin-sidebar fixed inset-y-0 left-0 z-30 flex w-[272px] shrink-0 flex-col border-r border-hairline bg-canvas-soft shadow-[12px_0_40px_rgba(12,10,9,0.08)] transition-transform duration-200 [transition-timing-function:cubic-bezier(0.32,0.72,0,1)] md:sticky md:top-0 md:h-dvh md:translate-x-0 md:shadow-none ${
+        className={`admin-sidebar fixed inset-y-0 left-0 z-30 flex w-[272px] shrink-0 flex-col border-r border-hairline bg-canvas-soft  transition-transform duration-200 [transition-timing-function:cubic-bezier(0.32,0.72,0,1)] md:sticky md:top-0 md:h-dvh md:translate-x-0 md:shadow-none ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
         aria-label="Hauptnavigation"
       >
         <div className="flex items-center justify-between px-5 pb-4 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] md:pt-5">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ink-warm text-white shadow-[0_4px_12px_rgba(41,37,36,0.18)]">
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary text-white ">
               <span className="font-display text-[22px] leading-none">✞</span>
             </div>
             <div className="min-w-0">
-              <p className="font-display text-[21px] font-light leading-none text-ink">Rom 2028</p>
-              <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
+              <p className="text-[20px] font-medium leading-none text-ink">Rom 2028</p>
+              <p className="mt-1 text-[12px] font-normal text-ink-nav">
                 {role === 'malteser' ? 'Malteser Einsatz' : 'Administration'}
               </p>
             </div>
@@ -226,7 +226,7 @@ export function Layout() {
         <nav className="flex-1 overflow-y-auto overscroll-contain px-3 py-4">
           {visibleSections.map((section, sectionIndex) => (
             <div key={section.label} className={sectionIndex > 0 ? 'mt-5' : ''}>
-              <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-soft">
+              <p className="mb-1.5 px-3 text-[12px] font-medium text-muted-soft">
                 {section.label}
               </p>
               <div className="space-y-1">
@@ -240,10 +240,10 @@ export function Layout() {
 
                       return `group flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2 text-[14px] font-medium transition-[background-color,border-color,color,box-shadow,transform] duration-150 active:scale-[0.98] ${
                         hasEmergency
-                          ? 'border-red-200 bg-red-50 text-red-700 shadow-[0_1px_2px_rgba(220,38,38,0.08),0_5px_18px_rgba(220,38,38,0.10)] hover:bg-red-100'
+                          ? 'border-red-200 bg-red-50 text-red-700  hover:bg-red-100'
                           : isActive
-                            ? 'border-hairline bg-surface text-ink shadow-[0_1px_2px_rgba(12,10,9,0.04),0_5px_16px_rgba(12,10,9,0.05)]'
-                            : 'border-transparent text-body hover:bg-hairline-soft hover:text-ink'
+                            ? 'border-transparent bg-band-blue font-medium text-primary'
+                            : 'border-transparent text-ink-nav hover:bg-band hover:text-ink'
                       }`
                     }}
                   >
@@ -253,8 +253,8 @@ export function Layout() {
                           item.icon === 'emergency' && activeEmergencyCount > 0
                             ? 'bg-red-600 text-white'
                             : isActive
-                              ? 'bg-ink-warm text-white'
-                              : 'bg-surface-strong text-muted group-hover:text-ink'
+                              ? 'bg-primary text-white'
+                              : 'bg-band text-ink-nav group-hover:text-ink'
                         }`}>
                           <Icon name={item.icon} />
                         </span>
@@ -267,7 +267,7 @@ export function Layout() {
                             {activeEmergencyCount}
                           </span>
                         ) : isActive ? (
-                          <span className="ml-auto h-1.5 w-1.5 rounded-full bg-ink-warm" aria-hidden="true" />
+                          <span className="ml-auto h-4 w-0.5 bg-primary" aria-hidden="true" />
                         ) : null}
                       </>
                     )}
@@ -279,7 +279,7 @@ export function Layout() {
         </nav>
 
         <div className="border-t border-hairline p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] md:pb-3">
-          <div className="rounded-xl border border-hairline bg-surface p-2 shadow-[0_1px_2px_rgba(12,10,9,0.03)]">
+          <div className="rounded-xl border border-hairline bg-surface p-2 ">
             <div className="flex items-center gap-2.5 px-1 py-1">
               <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-strong text-[12px] font-semibold text-ink">
                 {initials}
@@ -305,7 +305,7 @@ export function Layout() {
       </aside>
 
       <main className="min-w-0 flex-1 overflow-auto">
-        <div className="sticky top-0 z-10 flex min-h-[57px] items-center gap-3 border-b border-hairline bg-canvas/95 px-4 pt-[env(safe-area-inset-top,0px)] backdrop-blur-md md:hidden">
+        <div className="sticky top-0 z-10 flex min-h-[57px] items-center gap-3 border-b border-hairline bg-canvas-soft px-4 pt-[env(safe-area-inset-top,0px)] md:hidden">
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
@@ -318,7 +318,7 @@ export function Layout() {
             </svg>
           </button>
           <div className="min-w-0">
-            <p className="truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">Rom 2028</p>
+            <p className="truncate text-[12px] text-ink-nav">Rom 2028</p>
             <p className="truncate text-[15px] font-medium leading-tight text-ink">
               {currentItem?.label || (role === 'malteser' ? 'Malteser Einsatz' : 'Administration')}
             </p>

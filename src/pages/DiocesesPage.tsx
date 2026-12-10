@@ -75,7 +75,7 @@ export function DiocesesPage() {
     <div className="p-4 md:p-8 max-w-3xl">
       {/* Header */}
       <div className="mb-8">
-        <h2 className="font-display text-[32px] text-ink" style={{ fontWeight: 300, letterSpacing: '-0.32px' }}>
+        <h2 className="font-display text-[32px] text-ink" style={{ fontWeight: 500 }}>
           Bistümer
         </h2>
         <p className="text-muted text-[13px] mt-0.5 tracking-[0.16px]">
@@ -85,7 +85,7 @@ export function DiocesesPage() {
 
       {/* Create form */}
       {isAdmin && (
-        <div className="bg-surface border border-hairline rounded-xl p-6 mb-6 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
+        <div className="bg-surface border border-hairline rounded-xl p-6 mb-6 ">
           <p className="text-[11px] font-semibold tracking-[0.8px] uppercase text-muted mb-4">
             Neues Bistum
           </p>
@@ -103,7 +103,7 @@ export function DiocesesPage() {
               value={newName}
               onChange={e => setNewName(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && newName.trim().length >= 2 && createMutation.mutate()}
-              className="flex-1 bg-surface text-ink rounded-lg px-4 py-3 border border-hairline-strong text-[15px] focus:outline-none focus:border-ink transition-colors placeholder:text-muted-soft"
+              className="flex-1 bg-surface text-ink rounded-lg px-4 py-3 border border-hairline-strong text-[15px] focus:outline-none focus:border-primary transition-colors placeholder:text-muted-soft"
             />
             {newName.trim() && (
               <span className="text-[13px] text-muted font-mono shrink-0">
@@ -113,7 +113,7 @@ export function DiocesesPage() {
             <button
               onClick={() => createMutation.mutate()}
               disabled={newName.trim().length < 2 || createMutation.isPending}
-              className="bg-ink-warm hover:bg-ink disabled:opacity-40 text-white text-[15px] font-medium px-5 py-2.5 rounded-pill transition-colors shrink-0"
+              className="bg-primary hover:bg-primary-deep disabled:opacity-40 text-white text-[15px] font-medium px-5 py-2.5 rounded-pill transition-colors shrink-0"
             >
               {createMutation.isPending ? 'Anlegen…' : 'Anlegen'}
             </button>
@@ -129,7 +129,7 @@ export function DiocesesPage() {
             placeholder="Suchen…"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="w-full bg-surface text-ink rounded-lg px-4 py-2.5 border border-hairline-strong text-[14px] focus:outline-none focus:border-ink transition-colors placeholder:text-muted-soft"
+            className="w-full bg-surface text-ink rounded-lg px-4 py-2.5 border border-hairline-strong text-[14px] focus:outline-none focus:border-primary transition-colors placeholder:text-muted-soft"
           />
         </div>
       )}
@@ -158,12 +158,12 @@ export function DiocesesPage() {
                         if (e.key === 'Escape') setEditingId(null)
                       }}
                       autoFocus
-                      className="flex-1 bg-canvas text-ink rounded-lg px-3 py-2 border border-hairline-strong text-[15px] focus:outline-none focus:border-ink transition-colors"
+                      className="flex-1 bg-canvas text-ink rounded-lg px-3 py-2 border border-hairline-strong text-[15px] focus:outline-none focus:border-primary transition-colors"
                     />
                     <button
                       onClick={() => updateMutation.mutate({ id: d.id, name: editName.trim() })}
                       disabled={editName.trim().length < 2 || updateMutation.isPending}
-                      className="text-[13px] bg-ink-warm hover:bg-ink disabled:opacity-40 text-white px-3 py-1.5 rounded-pill transition-colors font-medium"
+                      className="text-[13px] bg-primary hover:bg-primary-deep disabled:opacity-40 text-white px-3 py-1.5 rounded-pill transition-colors font-medium"
                     >
                       {updateMutation.isPending ? '…' : 'Speichern'}
                     </button>

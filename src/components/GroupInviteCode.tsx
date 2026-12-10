@@ -110,7 +110,7 @@ export function GroupInviteCode({ groupId, groupName }: { groupId: string; group
   }
 
   const buttonSecondary = 'text-[13px] bg-surface border border-hairline-strong text-body px-3 py-1.5 rounded-pill hover:bg-canvas disabled:opacity-50 transition-colors font-medium'
-  const buttonPrimary = 'text-[13px] bg-ink-warm hover:bg-ink disabled:opacity-40 text-white px-3 py-1.5 rounded-pill transition-colors font-medium'
+  const buttonPrimary = 'text-[13px] bg-primary hover:bg-primary-deep disabled:opacity-40 text-white px-3 py-1.5 rounded-pill transition-colors font-medium'
 
   return (
     <div>

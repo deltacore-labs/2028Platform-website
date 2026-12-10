@@ -143,7 +143,7 @@ export function GroupsPage() {
     <div className="p-4 md:p-8 max-w-3xl">
       {/* Header */}
       <div className="mb-8">
-        <h2 className="font-display text-[32px] text-ink" style={{ fontWeight: 300, letterSpacing: '-0.32px' }}>
+        <h2 className="font-display text-[32px] text-ink" style={{ fontWeight: 500 }}>
           Gruppen
         </h2>
         <p className="text-muted text-[13px] mt-0.5 tracking-[0.16px]">
@@ -153,7 +153,7 @@ export function GroupsPage() {
 
       {/* Create group */}
       {isPrivileged && (
-        <div className="bg-surface border border-hairline rounded-xl p-6 mb-6 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
+        <div className="bg-surface border border-hairline rounded-xl p-6 mb-6 ">
           <p className="text-[11px] font-semibold tracking-[0.8px] uppercase text-muted mb-4">
             Neue Gruppe
           </p>
@@ -169,13 +169,13 @@ export function GroupsPage() {
               value={newGroupName}
               onChange={e => setNewGroupName(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && newGroupName.trim().length >= 2 && (!isAdmin || newDioceseId) && createMutation.mutate()}
-              className="flex-1 bg-surface text-ink rounded-lg px-4 py-3 border border-hairline-strong text-[15px] focus:outline-none focus:border-ink transition-colors placeholder:text-muted-soft"
+              className="flex-1 bg-surface text-ink rounded-lg px-4 py-3 border border-hairline-strong text-[15px] focus:outline-none focus:border-primary transition-colors placeholder:text-muted-soft"
             />
             {isAdmin && (
               <select
                 value={newDioceseId}
                 onChange={e => setNewDioceseId(e.target.value)}
-                className="min-w-[190px] bg-surface text-ink rounded-lg px-4 py-3 border border-hairline-strong text-[15px] focus:outline-none focus:border-ink"
+                className="min-w-[190px] bg-surface text-ink rounded-lg px-4 py-3 border border-hairline-strong text-[15px] focus:outline-none focus:border-primary"
                 aria-label="Bistum für neue Gruppe"
               >
                 <option value="">Bistum wählen…</option>
@@ -185,7 +185,7 @@ export function GroupsPage() {
             <button
               onClick={() => createMutation.mutate()}
               disabled={newGroupName.trim().length < 2 || (isAdmin && !newDioceseId) || createMutation.isPending}
-              className="bg-ink-warm hover:bg-ink disabled:opacity-40 text-white text-[15px] font-medium px-5 py-2.5 rounded-pill transition-colors shrink-0"
+              className="bg-primary hover:bg-primary-deep disabled:opacity-40 text-white text-[15px] font-medium px-5 py-2.5 rounded-pill transition-colors shrink-0"
             >
               {createMutation.isPending ? 'Anlegen…' : 'Anlegen'}
             </button>
@@ -201,7 +201,7 @@ export function GroupsPage() {
             placeholder="Gruppe oder Leitung suchen…"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="w-full bg-surface text-ink rounded-lg px-4 py-2.5 border border-hairline-strong text-[14px] focus:outline-none focus:border-ink transition-colors placeholder:text-muted-soft"
+            className="w-full bg-surface text-ink rounded-lg px-4 py-2.5 border border-hairline-strong text-[14px] focus:outline-none focus:border-primary transition-colors placeholder:text-muted-soft"
           />
         </div>
       )}
@@ -227,7 +227,7 @@ export function GroupsPage() {
                     if (e.key === 'Escape') setEditingId(null)
                   }}
                   autoFocus
-                  className="flex-1 bg-canvas text-ink rounded-lg px-3 py-2 border border-hairline-strong text-[15px] focus:outline-none focus:border-ink transition-colors"
+                  className="flex-1 bg-canvas text-ink rounded-lg px-3 py-2 border border-hairline-strong text-[15px] focus:outline-none focus:border-primary transition-colors"
                 />
                 {isAdmin && (
                   <select
@@ -243,7 +243,7 @@ export function GroupsPage() {
                 <button
                   onClick={() => updateMutation.mutate({ id: g.id, name: editName.trim(), dioceseId: editDioceseId || undefined })}
                   disabled={editName.trim().length < 2 || (isAdmin && !editDioceseId) || updateMutation.isPending}
-                  className="text-[13px] bg-ink-warm hover:bg-ink disabled:opacity-40 text-white px-3 py-1.5 rounded-pill transition-colors font-medium"
+                  className="text-[13px] bg-primary hover:bg-primary-deep disabled:opacity-40 text-white px-3 py-1.5 rounded-pill transition-colors font-medium"
                 >
                   {updateMutation.isPending ? '…' : 'Speichern'}
                 </button>
@@ -293,7 +293,7 @@ export function GroupsPage() {
                       <a
                         href={`tel:${g.leaderPhone}`}
                         onClick={e => e.stopPropagation()}
-                        className="text-ink-warm text-[14px] ml-2 hover:underline underline-offset-2"
+                        className="text-primary text-[14px] ml-2 hover:underline underline-offset-2"
                       >
                         {g.leaderPhone}
                       </a>
@@ -360,7 +360,7 @@ export function GroupsPage() {
                             {m.phone && (
                               <a
                                 href={`tel:${m.phone}`}
-                                className="ml-2 text-ink-warm text-[13px] hover:underline underline-offset-2"
+                                className="ml-2 text-primary text-[13px] hover:underline underline-offset-2"
                               >
                                 {m.phone}
                               </a>
@@ -382,7 +382,7 @@ export function GroupsPage() {
                                 type="button"
                                 onClick={() => leaderRoleMutation.mutate({ groupId: g.id, userId: m.uid, assign: m.role !== 'leader' })}
                                 disabled={leaderRoleMutation.isPending || primaryLeaderMutation.isPending}
-                                className="rounded-pill border border-hairline-strong bg-surface px-3 py-1 text-[12px] font-medium text-body hover:bg-canvas-deep disabled:opacity-50"
+                                className="rounded-pill border border-hairline-strong bg-surface px-3 py-1 text-[12px] font-medium text-body hover:bg-canvas disabled:opacity-50"
                               >
                                 {m.role === 'leader' ? 'Leitung entfernen' : 'Leiterrolle zuweisen'}
                               </button>
@@ -400,7 +400,7 @@ export function GroupsPage() {
                     <p className="text-[11px] font-semibold tracking-[0.8px] uppercase text-muted mb-3 flex items-center gap-2">
                       Beitrittsanfragen
                       {joinRequests.length > 0 && (
-                        <span className="bg-ink-warm text-white text-[11px] font-bold rounded-full px-2 py-0.5">
+                        <span className="bg-primary text-white text-[11px] font-bold rounded-full px-2 py-0.5">
                           {joinRequests.length}
                         </span>
                       )}

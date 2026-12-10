@@ -382,7 +382,7 @@ export function OverviewPage() {
       <div>
         <h2
           className="font-display text-[32px] text-ink"
-          style={{ fontWeight: 300, letterSpacing: '-0.32px' }}
+          style={{ fontWeight: 500 }}
         >
           Übersicht
         </h2>
@@ -407,7 +407,7 @@ export function OverviewPage() {
             </p>
             <p
               className={`font-display text-[36px] leading-none ${k.warn ? 'text-[#dc2626]' : 'text-ink'}`}
-              style={{ fontWeight: 300 }}
+              style={{ fontWeight: 500 }}
             >
               {k.value}
             </p>
@@ -491,7 +491,7 @@ export function OverviewPage() {
               <button
                 type="button"
                 onClick={() => setShowCreateDiocese(true)}
-                className="mt-3 rounded-pill bg-ink-warm px-4 py-2 text-[13px] font-medium text-white hover:bg-ink"
+                className="mt-3 rounded-pill bg-primary px-4 py-2 text-[13px] font-medium text-white hover:bg-primary-deep"
               >
                 Erstes Bistum anlegen
               </button>
@@ -667,7 +667,7 @@ export function OverviewPage() {
                 <dt className="text-muted">Telefon</dt>
                 <dd className="font-medium text-ink">
                   {selectedPerson.phone ? (
-                    <a href={`tel:${selectedPerson.phone}`} className="text-ink-warm hover:underline">
+                    <a href={`tel:${selectedPerson.phone}`} className="text-primary hover:underline">
                       {selectedPerson.phone}
                     </a>
                   ) : 'Nicht hinterlegt'}
@@ -705,7 +705,7 @@ export function OverviewPage() {
               autoFocus
               value={newPersonName}
               onChange={event => setNewPersonName(event.target.value)}
-              className="mt-2 w-full rounded-lg border border-hairline-strong bg-surface px-4 py-3 text-[15px] text-ink focus:border-ink focus:outline-none"
+              className="mt-2 w-full rounded-lg border border-hairline-strong bg-surface px-4 py-3 text-[15px] text-ink focus:border-primary focus:outline-none"
               placeholder="Vor- und Nachname"
             />
             <label className="mt-4 block text-[13px] font-medium text-body" htmlFor="new-tree-person-phone">
@@ -716,7 +716,7 @@ export function OverviewPage() {
               type="tel"
               value={newPersonPhone}
               onChange={event => setNewPersonPhone(event.target.value)}
-              className="mt-2 w-full rounded-lg border border-hairline-strong bg-surface px-4 py-3 text-[15px] text-ink focus:border-ink focus:outline-none"
+              className="mt-2 w-full rounded-lg border border-hairline-strong bg-surface px-4 py-3 text-[15px] text-ink focus:border-primary focus:outline-none"
               placeholder="+49 …"
             />
             {createPersonMutation.error && (
@@ -734,7 +734,7 @@ export function OverviewPage() {
               <button
                 type="submit"
                 disabled={newPersonName.trim().length < 2 || createPersonMutation.isPending}
-                className="rounded-pill bg-ink-warm px-5 py-2 text-[13px] font-medium text-white hover:bg-ink disabled:opacity-40"
+                className="rounded-pill bg-primary px-5 py-2 text-[13px] font-medium text-white hover:bg-primary-deep disabled:opacity-40"
               >
                 {createPersonMutation.isPending ? 'Wird angelegt…' : 'Person anlegen'}
               </button>
@@ -766,7 +766,7 @@ export function OverviewPage() {
               autoFocus
               value={newGroupName}
               onChange={event => setNewGroupName(event.target.value)}
-              className="mt-2 w-full rounded-lg border border-hairline-strong bg-surface px-4 py-3 text-[15px] text-ink focus:border-ink focus:outline-none"
+              className="mt-2 w-full rounded-lg border border-hairline-strong bg-surface px-4 py-3 text-[15px] text-ink focus:border-primary focus:outline-none"
               placeholder="z. B. St. Martin"
             />
             {createGroupMutation.error && (
@@ -781,7 +781,7 @@ export function OverviewPage() {
               <button
                 type="submit"
                 disabled={newGroupName.trim().length < 2 || createGroupMutation.isPending}
-                className="rounded-pill bg-ink-warm px-5 py-2 text-[13px] font-medium text-white hover:bg-ink disabled:opacity-40"
+                className="rounded-pill bg-primary px-5 py-2 text-[13px] font-medium text-white hover:bg-primary-deep disabled:opacity-40"
               >
                 {createGroupMutation.isPending ? 'Wird angelegt…' : 'Gruppe anlegen'}
               </button>
@@ -809,7 +809,7 @@ export function OverviewPage() {
               autoFocus
               value={newDioceseName}
               onChange={event => setNewDioceseName(event.target.value)}
-              className="mt-2 w-full rounded-lg border border-hairline-strong bg-surface px-4 py-3 text-[15px] text-ink focus:border-ink focus:outline-none"
+              className="mt-2 w-full rounded-lg border border-hairline-strong bg-surface px-4 py-3 text-[15px] text-ink focus:border-primary focus:outline-none"
               placeholder="z. B. Bistum Trier"
             />
             {createDioceseMutation.error && (
@@ -824,7 +824,7 @@ export function OverviewPage() {
               <button
                 type="submit"
                 disabled={newDioceseName.trim().length < 2 || !dioceseIdFromName(newDioceseName) || createDioceseMutation.isPending}
-                className="rounded-pill bg-ink-warm px-5 py-2 text-[13px] font-medium text-white hover:bg-ink disabled:opacity-40"
+                className="rounded-pill bg-primary px-5 py-2 text-[13px] font-medium text-white hover:bg-primary-deep disabled:opacity-40"
               >
                 {createDioceseMutation.isPending ? 'Wird angelegt…' : 'Bistum anlegen'}
               </button>

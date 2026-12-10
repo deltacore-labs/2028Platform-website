@@ -13,7 +13,7 @@ export function ForcePasswordChange() {
   const [loading, setLoading] = useState(false)
 
   const inputClass =
-    'w-full bg-surface text-ink rounded-lg px-4 py-3 border border-hairline-strong text-[15px] focus:outline-none focus:border-ink transition-colors placeholder:text-muted-soft'
+    'w-full bg-surface text-ink rounded-lg px-4 py-3 border border-hairline-strong text-[15px] focus:outline-none focus:border-primary transition-colors placeholder:text-muted-soft'
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -54,25 +54,15 @@ export function ForcePasswordChange() {
 
   return (
     <div className="min-h-screen bg-canvas flex items-center justify-center px-4">
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div
-          className="absolute -top-32 -left-32 w-96 h-96 rounded-full opacity-40"
-          style={{ background: 'radial-gradient(circle, #a7e5d3 0%, transparent 70%)' }}
-        />
-        <div
-          className="absolute -bottom-24 -right-24 w-80 h-80 rounded-full opacity-30"
-          style={{ background: 'radial-gradient(circle, #c8b8e0 0%, transparent 70%)' }}
-        />
-      </div>
 
       <div className="relative w-full max-w-sm">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-ink-warm text-white mb-4">
+          <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-white mb-4">
             <span className="text-base">✞</span>
           </div>
           <h1
             className="font-display text-[32px] leading-tight text-ink"
-            style={{ fontWeight: 300, letterSpacing: '-0.32px' }}
+            style={{ fontWeight: 500 }}
           >
             Passwort ändern
           </h1>
@@ -81,7 +71,7 @@ export function ForcePasswordChange() {
           </p>
         </div>
 
-        <div className="bg-surface border border-hairline rounded-2xl p-8 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
+        <div className="bg-surface border border-hairline rounded-2xl p-8 ">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-[13px] font-medium text-body mb-1.5 tracking-[0.16px]">
@@ -121,7 +111,7 @@ export function ForcePasswordChange() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-ink-warm hover:bg-ink disabled:opacity-50 text-white font-medium py-2.5 rounded-pill text-[15px] transition-colors mt-2"
+              className="w-full bg-primary hover:bg-primary-deep disabled:opacity-50 text-white font-medium py-2.5 rounded-pill text-[15px] transition-colors mt-2"
             >
               {loading ? 'Speichern…' : 'Passwort speichern'}
             </button>

@@ -111,7 +111,7 @@ export function EmergencyPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h2 className="font-display text-[32px] text-ink" style={{ fontWeight: 300, letterSpacing: '-0.32px' }}>
+          <h2 className="font-display text-[32px] text-ink" style={{ fontWeight: 500 }}>
             Notfalldashboard
           </h2>
           <p className="text-muted text-[13px] mt-0.5 tracking-[0.16px]">
@@ -153,7 +153,7 @@ export function EmergencyPage() {
               return (
               <div
                 key={r.id}
-                className="bg-surface border border-hairline rounded-xl p-5 shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
+                className="bg-surface border border-hairline rounded-xl p-5 "
               >
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1">
@@ -167,7 +167,7 @@ export function EmergencyPage() {
                     </div>
                     <p className="text-body text-[15px]">{r.reporterName}</p>
                     {!showDetails && (
-                      <p className="mt-3 rounded-lg bg-[#f5f5f4] px-3 py-2 text-muted text-[12px]">
+                      <p className="mt-3 rounded-lg bg-canvas px-3 py-2 text-muted text-[12px]">
                         {r.status === 'open'
                           ? 'Details (Telefon, Gruppe, Standort) erscheinen nach dem Übernehmen.'
                           : toInitials(r.assignedToName)
@@ -178,13 +178,13 @@ export function EmergencyPage() {
                     {showDetails && r.reporterPhone && (
                       <a
                         href={`tel:${r.reporterPhone}`}
-                        className="text-ink-warm text-[14px] hover:underline underline-offset-2"
+                        className="text-primary text-[14px] hover:underline underline-offset-2"
                       >
                         {r.reporterPhone}
                       </a>
                     )}
                     {showDetails && (r.groupName || r.groupLeaders.length > 0) && (
-                      <div className="mt-4 rounded-xl border border-hairline bg-[#fafaf9] px-3.5 py-3">
+                      <div className="mt-4 rounded-xl border border-hairline bg-canvas px-3.5 py-3">
                         {r.groupName && (
                           <div className="flex items-baseline gap-2 text-[13px]">
                             <span className="w-28 shrink-0 text-muted">Gruppe</span>
@@ -204,7 +204,7 @@ export function EmergencyPage() {
                               {leader.phone ? (
                                 <a
                                   href={`tel:${leader.phone}`}
-                                  className="ml-2 whitespace-nowrap text-ink-warm hover:underline underline-offset-2"
+                                  className="ml-2 whitespace-nowrap text-primary hover:underline underline-offset-2"
                                 >
                                   {leader.phone}
                                 </a>
@@ -227,7 +227,7 @@ export function EmergencyPage() {
                               href={`https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lng}#map=16/${r.lat}/${r.lng}`}
                               target="_blank"
                               rel="noreferrer"
-                              className="text-ink-warm text-[13px] font-medium hover:underline underline-offset-2"
+                              className="text-primary text-[13px] font-medium hover:underline underline-offset-2"
                             >
                               OpenStreetMap öffnen ↗
                             </a>
@@ -235,7 +235,7 @@ export function EmergencyPage() {
                               href={`https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lng}`}
                               target="_blank"
                               rel="noreferrer"
-                              className="text-ink-warm text-[13px] font-medium hover:underline underline-offset-2"
+                              className="text-primary text-[13px] font-medium hover:underline underline-offset-2"
                             >
                               Google Maps öffnen ↗
                             </a>
@@ -243,7 +243,7 @@ export function EmergencyPage() {
                         </div>
                       </div>
                     ) : (
-                      <p className="mt-3 rounded-lg bg-[#f5f5f4] px-3 py-2 text-muted text-[12px]">
+                      <p className="mt-3 rounded-lg bg-canvas px-3 py-2 text-muted text-[12px]">
                         Kein Standort vom Gerät übertragen
                       </p>
                     ))}
