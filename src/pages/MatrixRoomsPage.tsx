@@ -359,6 +359,11 @@ export function MatrixRoomsPage() {
                             {r.leaderUids.length === 1 ? '1 Leiter' : `${r.leaderUids.length} Leiter`}
                             {context && context !== r.name && ` · ${context}`}
                           </p>
+                          {!r.matrixRoomId && (
+                            <p className="text-[12px] text-[#8a4a1a] mt-0.5">
+                              Noch nicht auf dem Matrix-Server angelegt – wird beim nächsten Speichern der Zuordnung erneut versucht.
+                            </p>
+                          )}
                         </div>
                         <div className="flex gap-1 shrink-0">
                           <button
