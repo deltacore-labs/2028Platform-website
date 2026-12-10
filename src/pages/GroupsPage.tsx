@@ -3,8 +3,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   fetchGroups,
   fetchGroupMembers,
-  fetchJoinRequests,
-  resolveJoinRequest,
   createGroup,
   updateGroup,
   deleteGroup,
@@ -15,12 +13,6 @@ import { useAuth } from '../context/AuthContext'
 import { fetchDioceses } from '../api/dioceses'
 import { GroupInviteCode, inviteCodeQueryKey } from '../components/GroupInviteCode'
 import type { Group } from '../types'
-
-function formatDate(unix: number) {
-  return new Date(unix * 1000).toLocaleDateString('de-DE', {
-    day: '2-digit', month: '2-digit', year: 'numeric',
-  })
-}
 
 export function GroupsPage() {
   const queryClient = useQueryClient()
@@ -53,22 +45,6 @@ export function GroupsPage() {
     queryKey: ['group-members', expandedGroupId],
     queryFn: () => fetchGroupMembers(expandedGroupId!),
     enabled: expandedGroupId !== null,
-  })
-
-  const { data: joinRequests = [] } = useQuery({
-    queryKey: ['join-requests', expandedGroupId],
-    queryFn: () => fetchJoinRequests(expandedGroupId!),
-    enabled: expandedGroupId !== null && isPrivileged,
-  })
-
-  const resolveMutation = useMutation({
-    mutationFn: ({ requestId, action }: { requestId: string; action: 'approve' | 'reject' }) =>
-      resolveJoinRequest(expandedGroupId!, requestId, action),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['join-requests', expandedGroupId] })
-      queryClient.invalidateQueries({ queryKey: ['group-members', expandedGroupId] })
-      queryClient.invalidateQueries({ queryKey: ['groups'] })
-    },
   })
 
   const createMutation = useMutation({
@@ -393,53 +369,6 @@ export function GroupsPage() {
                     </ul>
                   )}
                 </div>
-
-                {/* Join requests */}
-                {isPrivileged && (
-                  <div>
-                    <p className="text-[11px] font-semibold tracking-[0.8px] uppercase text-muted mb-3 flex items-center gap-2">
-                      Beitrittsanfragen
-                      {joinRequests.length > 0 && (
-                        <span className="bg-primary text-white text-[11px] font-bold rounded-full px-2 py-0.5">
-                          {joinRequests.length}
-                        </span>
-                      )}
-                    </p>
-                    {joinRequests.length === 0 ? (
-                      <p className="text-muted text-[14px]">Keine offenen Anfragen</p>
-                    ) : (
-                      <ul className="space-y-2">
-                        {joinRequests.map(req => (
-                          <li
-                            key={req.id}
-                            className="flex items-center justify-between bg-canvas rounded-lg px-4 py-3"
-                          >
-                            <div>
-                              <span className="text-ink text-[15px] font-medium">{req.requester_name}</span>
-                              <span className="text-muted text-[13px] ml-2">{formatDate(req.created_at)}</span>
-                            </div>
-                            <div className="flex gap-2">
-                              <button
-                                onClick={() => resolveMutation.mutate({ requestId: req.id, action: 'approve' })}
-                                disabled={resolveMutation.isPending}
-                                className="text-[13px] bg-[#f0faf4] hover:bg-[#dcfce7] text-[#16a34a] border border-[#bbf7d0] px-3 py-1.5 rounded-pill disabled:opacity-50 transition-colors font-medium"
-                              >
-                                Annehmen
-                              </button>
-                              <button
-                                onClick={() => resolveMutation.mutate({ requestId: req.id, action: 'reject' })}
-                                disabled={resolveMutation.isPending}
-                                className="text-[13px] bg-surface border border-hairline-strong text-body px-3 py-1.5 rounded-pill hover:bg-canvas disabled:opacity-50 transition-colors font-medium"
-                              >
-                                Ablehnen
-                              </button>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )}
               </div>
             )}
           </div>

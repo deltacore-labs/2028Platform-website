@@ -144,13 +144,6 @@ export interface AppEvent {
   createdAt: number
 }
 
-export interface JoinRequest {
-  id: string
-  requester_uid: string
-  requester_name: string
-  created_at: number
-}
-
 export interface Diocese {
   id: string
   name: string
