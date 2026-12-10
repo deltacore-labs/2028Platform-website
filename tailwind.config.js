@@ -1,37 +1,33 @@
 /** @type {import('tailwindcss').Config} */
+// Das Design ist wechselbar (Admin → Darstellung). Die Werte stehen in src/theme/themes.ts;
+// SAP (DESIGN.md) ist das Standard-Design. Hier stehen nur die Token-Namen.
+const colorTokens = [
+  'primary', 'primary-deep', 'navy', 'sky',
+  'canvas', 'canvas-soft', 'canvas-deep',
+  'surface', 'surface-strong', 'surface-dark', 'surface-dark-elevated',
+  'band', 'band-blue', 'band-lavender',
+  'ink', 'ink-warm', 'ink-lead', 'ink-list', 'ink-nav', 'body', 'muted', 'muted-soft',
+  'hairline', 'hairline-soft', 'hairline-strong',
+]
+const sansStack = ['var(--font-sans)']
+
 export default {
   future: { hoverOnlyWhenSupported: true },
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
-      colors: {
-        canvas: '#f5f5f5',
-        'canvas-soft': '#fafafa',
-        'canvas-deep': '#0c0a09',
-        ink: '#0c0a09',
-        'ink-warm': '#292524',
-        body: '#4e4e4e',
-        muted: '#777169',
-        'muted-soft': '#a8a29e',
-        hairline: '#e7e5e4',
-        'hairline-soft': '#f0efed',
-        'hairline-strong': '#d6d3d1',
-        surface: '#ffffff',
-        'surface-strong': '#f0efed',
-        'surface-dark': '#0c0a09',
-        'surface-dark-elevated': '#1c1917',
-        'orb-mint': '#a7e5d3',
-        'orb-peach': '#f4c5a8',
-        'orb-lavender': '#c8b8e0',
-        'orb-sky': '#a8c8e8',
-        'orb-rose': '#e8b8c4',
-      },
+      // Farben und Radien kommen aus CSS-Variablen, die src/theme/themes.ts je Design setzt.
+      colors: Object.fromEntries(colorTokens.map(token => [token, `rgb(var(--c-${token}) / <alpha-value>)`])),
       fontFamily: {
-        display: ["'EB Garamond'", 'Georgia', "'Times New Roman'", 'serif'],
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        display: sansStack,
+        sans: sansStack,
       },
       borderRadius: {
-        pill: '9999px',
+        lg: 'var(--r-lg)',
+        xl: 'var(--r-xl)',
+        '2xl': 'var(--r-card)',
+        '3xl': 'var(--r-card)',
+        pill: 'var(--r-pill)',
       },
     },
   },

@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider } from './context/AuthContext'
+import { ThemeProvider } from './context/ThemeContext'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { Layout } from './components/Layout'
 import { useAuth } from './context/AuthContext'
@@ -19,6 +20,7 @@ const EventsPage = lazy(() => import('./pages/EventsPage').then(m => ({ default:
 const OverviewPage = lazy(() => import('./pages/OverviewPage').then(m => ({ default: m.OverviewPage })))
 const LegalPage = lazy(() => import('./pages/LegalPage').then(m => ({ default: m.LegalPage })))
 const MatrixRoomsPage = lazy(() => import('./pages/MatrixRoomsPage').then(m => ({ default: m.MatrixRoomsPage })))
+const AppearancePage = lazy(() => import('./pages/AppearancePage').then(m => ({ default: m.AppearancePage })))
 const AuditLogPage = lazy(() => import('./pages/AuditLogPage').then(m => ({ default: m.AuditLogPage })))
 
 function AdminIndexRedirect() {
@@ -36,6 +38,7 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <BrowserRouter>
+          <ThemeProvider>
           <Suspense fallback={<div className="min-h-screen grid place-items-center text-gray-500">Wird geladen…</div>}>
           <Routes>
             <Route path="/" element={<LandingPage />} />
@@ -134,10 +137,19 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route
+                path="appearance"
+                element={
+                  <ProtectedRoute requiredRole="dioceseAdmin">
+                    <AppearancePage />
+                  </ProtectedRoute>
+                }
+              />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           </Suspense>
+          </ThemeProvider>
         </BrowserRouter>
       </AuthProvider>
     </QueryClientProvider>

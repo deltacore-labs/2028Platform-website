@@ -1,6 +1,6 @@
 import { apiClient } from '../lib/api'
 import { isInviteCode } from '../lib/inviteCode'
-import type { Group, GroupMember, JoinRequest } from '../types'
+import type { Group, GroupMember } from '../types'
 
 export const fetchGroups = () =>
   apiClient.get<Group[]>('/v1/groups').then(r => r.data)
@@ -38,18 +38,6 @@ export const deleteGroup = (groupId: string) =>
 
 export const fetchGroupMembers = (groupId: string) =>
   apiClient.get<GroupMember[]>(`/v1/groups/${groupId}/members`).then(r => r.data)
-
-export const fetchJoinRequests = (groupId: string) =>
-  apiClient.get<JoinRequest[]>(`/v1/groups/${groupId}/join-requests`).then(r => r.data)
-
-export const resolveJoinRequest = (
-  groupId: string,
-  requestId: string,
-  action: 'approve' | 'reject',
-) =>
-  apiClient
-    .put(`/v1/groups/${groupId}/join-requests/${requestId}`, { action })
-    .then(r => r.data)
 
 // Beitrittscode: genau 6 Ziffern oder null (bestehende Gruppen ohne Code).
 function parseInviteCode(code: string | null | undefined): string | null {

@@ -8,6 +8,7 @@ export type ApiUser = {
   group_id: string | null
   phone: string | null
   diocese_id: string | null
+  is_diocese_admin?: boolean
   matrix_user_id: string | null
   matrix_username: string | null
   has_account: boolean
@@ -38,6 +39,7 @@ export const mapApiUser = (u: ApiUser): AppUser => ({
   groupId: u.group_id,
   phone: u.phone,
   dioceseId: u.diocese_id,
+  isDioceseAdmin: u.is_diocese_admin ?? false,
   matrixUserId: u.matrix_user_id ?? null,
   matrixUsername: u.matrix_username ?? null,
   hasAccount: u.has_account ?? true,
@@ -66,6 +68,10 @@ export const fetchAllUsers = () =>
 
 export const updateUserRole = (uid: string, role: UserRole) =>
   apiClient.put(`/v1/users/${uid}/role`, { role }).then(r => r.data)
+
+/** Bistums-Admin ernennen/entziehen – nur der globale Admin darf das. */
+export const setDioceseAdmin = (uid: string, isDioceseAdmin: boolean) =>
+  apiClient.put(`/v1/users/${uid}/diocese-admin`, { is_diocese_admin: isDioceseAdmin }).then(r => r.data)
 
 export const updateUserGroup = (uid: string, groupId: string | null) =>
   apiClient.put(`/v1/users/${uid}/group`, { group_id: groupId }).then(r => r.data)

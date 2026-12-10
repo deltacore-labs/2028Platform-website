@@ -22,6 +22,7 @@ const actionLabels: Record<string, string> = {
   'diocese.created': 'hat ein Bistum erstellt',
   'diocese.updated': 'hat ein Bistum geändert',
   'diocese.deleted': 'hat ein Bistum gelöscht',
+  'diocese.theme_changed': 'hat das Design eines Bistums geändert',
   'diocese.reordered': 'hat die Reihenfolge der Bistümer geändert',
   'user.created': 'hat eine Person angelegt',
   'user.updated': 'hat eine Person geändert',
@@ -82,7 +83,7 @@ function AuditEntry({ entry }: { entry: AuditLogEntry }) {
     .filter((detail): detail is { label: string; value: string } => detail.value !== null)
 
   return (
-    <article className="relative flex gap-3 rounded-xl border border-hairline bg-surface px-4 py-4 shadow-[0_1px_2px_rgba(12,10,9,0.025)] sm:gap-4 sm:px-5">
+    <article className="relative flex gap-3 rounded-xl border border-hairline bg-surface px-4 py-4  sm:gap-4 sm:px-5">
       <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-strong text-[12px] font-semibold text-ink">
         {initials(entry.actorName)}
       </div>
@@ -155,7 +156,7 @@ export function AuditLogPage() {
           value={search}
           onChange={event => setSearch(event.target.value)}
           placeholder="Person, Inhalt oder Aktion suchen…"
-          className="w-full rounded-lg border border-hairline-strong bg-surface px-4 py-3 text-[14px] text-ink placeholder:text-muted-soft focus:border-ink focus:outline-none"
+          className="w-full rounded-lg border border-hairline-strong bg-surface px-4 py-3 text-[14px] text-ink placeholder:text-muted-soft focus:border-primary focus:outline-none"
         />
         <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Protokoll filtern">
           {categories.map(category => (
@@ -165,7 +166,7 @@ export function AuditLogPage() {
               onClick={() => setEntityType(category.value)}
               className={`shrink-0 rounded-full border px-3 py-1.5 text-[12px] font-medium ${
                 entityType === category.value
-                  ? 'border-ink-warm bg-ink-warm text-white'
+                  ? 'border-primary bg-primary text-white'
                   : 'border-hairline-strong bg-surface text-body hover:bg-canvas'
               }`}
             >

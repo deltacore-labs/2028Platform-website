@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { fetchAllUsers, updateUserRole, updateUserGroup, updateUserDiocese, updateUserName, createUser, deleteUser, setUserBlocked, setUserContactVisibility, resetUserPassword } from '../api/users'
+import { fetchAllUsers, updateUserRole, updateUserGroup, updateUserDiocese, updateUserName, createUser, deleteUser, setUserBlocked, setUserContactVisibility, resetUserPassword, setDioceseAdmin } from '../api/users'
 import { fetchGroups } from '../api/groups'
 import { fetchDioceses } from '../api/dioceses'
 import { fetchTags, createTag, assignTagsToUser, bulkUpdateUserTags, describeTagError, type BulkTagResult } from '../api/tags'
@@ -22,7 +22,7 @@ const roleLabel: Record<UserRole, string> = {
 const roleBadge: Record<UserRole, string> = {
   participant: 'bg-surface-strong text-ink-warm',
   leader: 'bg-[#f0faf4] text-[#16a34a]',
-  miniteam: 'bg-[#f5f0fa] text-[#7c3aed]',
+  miniteam: 'bg-band-lavender text-primary',
   malteser: 'bg-red-50 text-red-700',
   admin: 'bg-canvas-deep text-white',
 }
@@ -61,7 +61,7 @@ function TagEditModal({ user, allTags, onSave, onClose, onCreateTag }: TagEditMo
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl">
+      <div className="bg-white rounded-2xl p-6 w-full max-w-sm">
         <h3 className="font-display text-[18px] text-ink mb-1" style={{ fontWeight: 500 }}>
           Tags bearbeiten
         </h3>
@@ -103,12 +103,12 @@ function TagEditModal({ user, allTags, onSave, onClose, onCreateTag }: TagEditMo
             value={newTagName}
             onChange={e => setNewTagName(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') handleCreateTag() }}
-            className="flex-1 bg-surface text-ink rounded-lg px-3 py-2 border border-hairline-strong text-[13px] focus:outline-none focus:border-ink transition-colors placeholder:text-muted-soft"
+            className="flex-1 bg-surface text-ink rounded-lg px-3 py-2 border border-hairline-strong text-[13px] focus:outline-none focus:border-primary transition-colors placeholder:text-muted-soft"
           />
           <button
             onClick={handleCreateTag}
             disabled={newTagName.trim().length < 1}
-            className="bg-ink-warm hover:bg-ink disabled:opacity-40 text-white text-[13px] font-medium px-3 py-2 rounded-lg transition-colors"
+            className="bg-primary hover:bg-primary-deep disabled:opacity-40 text-white text-[13px] font-medium px-3 py-2 rounded-lg transition-colors"
           >
             Anlegen
           </button>
@@ -123,7 +123,7 @@ function TagEditModal({ user, allTags, onSave, onClose, onCreateTag }: TagEditMo
           </button>
           <button
             onClick={() => onSave(localTagIds.filter(id => !systemTagIds.has(id)))}
-            className="bg-ink-warm hover:bg-ink text-white text-[14px] font-medium px-4 py-2 rounded-lg transition-colors"
+            className="bg-primary hover:bg-primary-deep text-white text-[14px] font-medium px-4 py-2 rounded-lg transition-colors"
           >
             Speichern
           </button>
@@ -155,7 +155,7 @@ function BulkTagModal({ mode, users, allTags, pending, onConfirm, onClose }: Bul
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" role="dialog" aria-modal="true" aria-label={`Tags ${verb}`}>
-      <div className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-xl">
+      <div className="bg-white rounded-2xl p-6 w-full max-w-sm">
         <h3 className="font-display text-[18px] text-ink mb-1" style={{ fontWeight: 500 }}>
           Tags {verb}
         </h3>
@@ -202,7 +202,7 @@ function BulkTagModal({ mode, users, allTags, pending, onConfirm, onClose }: Bul
           <button
             onClick={() => onConfirm(chosen)}
             disabled={chosen.length === 0 || pending}
-            className="bg-ink-warm hover:bg-ink disabled:opacity-40 text-white text-[14px] font-medium px-4 py-2 rounded-lg transition-colors"
+            className="bg-primary hover:bg-primary-deep disabled:opacity-40 text-white text-[14px] font-medium px-4 py-2 rounded-lg transition-colors"
           >
             {pending ? 'Wird gespeichert…' : mode === 'add' ? 'Hinzufügen' : 'Entfernen'}
           </button>
@@ -473,6 +473,12 @@ export function UsersPage() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
   })
 
+  const dioceseAdminMutation = useMutation({
+    mutationFn: ({ uid, isDioceseAdmin }: { uid: string; isDioceseAdmin: boolean }) => setDioceseAdmin(uid, isDioceseAdmin),
+    onError: (err: Error) => setActionError(err.message),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
+  })
+
   const blockMutation = useMutation({
     mutationFn: ({ uid, blocked }: { uid: string; blocked: boolean }) => setUserBlocked(uid, blocked),
     onMutate: async ({ uid, blocked }) => {
@@ -601,13 +607,13 @@ export function UsersPage() {
     }
   }
 
-  const inputClass = "bg-surface text-ink rounded-lg px-3 py-2.5 border border-hairline-strong text-[14px] focus:outline-none focus:border-ink transition-colors placeholder:text-muted-soft"
+  const inputClass = "bg-surface text-ink rounded-lg px-3 py-2.5 border border-hairline-strong text-[14px] focus:outline-none focus:border-primary transition-colors placeholder:text-muted-soft"
 
   return (
     <div className="p-4 md:p-8 max-w-5xl">
       {/* Header */}
       <div className="mb-8">
-        <h2 className="font-display text-[32px] text-ink" style={{ fontWeight: 300, letterSpacing: '-0.32px' }}>
+        <h2 className="font-display text-[32px] text-ink" style={{ fontWeight: 500 }}>
           Nutzerverwaltung
         </h2>
         <p className="text-muted text-[13px] mt-0.5 tracking-[0.16px]">
@@ -616,7 +622,7 @@ export function UsersPage() {
       </div>
 
       {/* Create user card */}
-      <div className="bg-surface border border-hairline rounded-xl p-6 mb-6 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
+      <div className="bg-surface border border-hairline rounded-xl p-6 mb-6 ">
         <p className="text-[11px] font-semibold tracking-[0.8px] uppercase text-muted mb-1">
           Neues Konto
         </p>
@@ -706,7 +712,7 @@ export function UsersPage() {
             </select>
           </div>
           {newRole === 'miniteam' && (
-            <div className="w-full basis-full rounded-xl border border-[#d8d2c8] bg-canvas-soft p-4">
+            <div className="w-full basis-full rounded-xl border border-hairline bg-canvas-soft p-4">
               <div className="flex flex-col sm:flex-row sm:items-end gap-3">
                 <div className="flex-1">
                   <label className="block text-[12px] font-medium text-muted mb-1.5 tracking-[0.4px] uppercase">
@@ -739,7 +745,7 @@ export function UsersPage() {
               matrixUsername: newRole === 'miniteam' ? matrixUsername : undefined,
             })}
             disabled={newName.trim().length < 2 || !newEmail.includes('@') || (newRole === 'miniteam' && !/^[-a-z0-9._=]{3,64}$/.test(matrixUsername)) || createMutation.isPending}
-            className="bg-ink-warm hover:bg-ink disabled:opacity-40 text-white text-[15px] font-medium px-5 py-2.5 rounded-pill transition-colors"
+            className="bg-primary hover:bg-primary-deep disabled:opacity-40 text-white text-[15px] font-medium px-5 py-2.5 rounded-pill transition-colors"
           >
             {createMutation.isPending ? 'Anlegen…' : 'Anlegen'}
           </button>
@@ -897,7 +903,7 @@ export function UsersPage() {
           </p>
           <button
             onClick={() => setBulkMode('add')}
-            className="text-[13px] bg-ink-warm hover:bg-ink text-white px-3 py-1.5 rounded-pill transition-colors font-medium"
+            className="text-[13px] bg-primary hover:bg-primary-deep text-white px-3 py-1.5 rounded-pill transition-colors font-medium"
           >
             Tags hinzufügen
           </button>
@@ -972,12 +978,12 @@ export function UsersPage() {
                           if (e.key === 'Enter') commitNameEdit(u.uid)
                           if (e.key === 'Escape') setEditingNameUid(null)
                         }}
-                        className="bg-canvas text-ink rounded-lg px-2.5 py-1.5 border border-hairline-strong text-[14px] focus:outline-none focus:border-ink transition-colors w-40"
+                        className="bg-canvas text-ink rounded-lg px-2.5 py-1.5 border border-hairline-strong text-[14px] focus:outline-none focus:border-primary transition-colors w-40"
                       />
                       <button
                         onClick={() => commitNameEdit(u.uid)}
                         disabled={editingNameValue.trim().length < 2 || nameMutation.isPending}
-                        className="text-[12px] bg-ink-warm hover:bg-ink disabled:opacity-40 text-white px-2.5 py-1 rounded-pill transition-colors font-medium"
+                        className="text-[12px] bg-primary hover:bg-primary-deep disabled:opacity-40 text-white px-2.5 py-1 rounded-pill transition-colors font-medium"
                       >
                         {nameMutation.isPending ? '…' : 'OK'}
                       </button>
@@ -1028,7 +1034,7 @@ export function UsersPage() {
                           setEditingRoleUid(null)
                         }}
                         onBlur={() => setEditingRoleUid(null)}
-                        className="bg-canvas text-ink rounded-lg px-2.5 py-1.5 border border-hairline-strong text-[13px] focus:outline-none focus:border-ink transition-colors"
+                        className="bg-canvas text-ink rounded-lg px-2.5 py-1.5 border border-hairline-strong text-[13px] focus:outline-none focus:border-primary transition-colors"
                       >
                         <option value="participant">Teilnehmer/in</option>
                         <option value="leader">Leiter/in</option>
@@ -1048,6 +1054,9 @@ export function UsersPage() {
                       <span className={`px-2.5 py-0.5 rounded-pill text-[11px] font-semibold tracking-[0.6px] uppercase ${roleBadge[u.role]}`}>
                         {roleLabel[u.role]}
                       </span>
+                      {u.isDioceseAdmin && (
+                        <span className="px-2 py-0.5 rounded-pill border border-primary text-[11px] font-semibold text-primary">Bistums-Admin</span>
+                      )}
                       <button
                         onClick={() => setEditingRoleUid(u.uid)}
                         className="opacity-0 group-hover:opacity-100 transition-opacity text-[11px] text-muted hover:text-ink px-1.5 py-0.5 rounded hover:bg-canvas"
@@ -1071,7 +1080,7 @@ export function UsersPage() {
                           setEditingGroupUid(null)
                         }}
                         onBlur={() => setEditingGroupUid(null)}
-                        className="bg-canvas text-ink rounded-lg px-2.5 py-1.5 border border-hairline-strong text-[13px] focus:outline-none focus:border-ink transition-colors"
+                        className="bg-canvas text-ink rounded-lg px-2.5 py-1.5 border border-hairline-strong text-[13px] focus:outline-none focus:border-primary transition-colors"
                       >
                         <option value="">Keine Gruppe</option>
                         {groups.map(g => (
@@ -1117,7 +1126,7 @@ export function UsersPage() {
                             setEditingDioceseUid(null)
                           }}
                           onBlur={() => setEditingDioceseUid(null)}
-                          className="bg-canvas text-ink rounded-lg px-2.5 py-1.5 border border-hairline-strong text-[13px] focus:outline-none focus:border-ink transition-colors"
+                          className="bg-canvas text-ink rounded-lg px-2.5 py-1.5 border border-hairline-strong text-[13px] focus:outline-none focus:border-primary transition-colors"
                         >
                           <option value="">Kein Bistum</option>
                           {dioceses.map(d => (
@@ -1161,7 +1170,7 @@ export function UsersPage() {
                     onClick={() => contactVisibilityMutation.mutate({ uid: u.uid, visible: !u.showInContacts })}
                     className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${u.showInContacts ? 'bg-[#16a34a]' : 'bg-hairline-strong'}`}
                   >
-                    <span className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${u.showInContacts ? 'translate-x-6' : 'translate-x-1'}`} />
+                    <span className={`inline-block h-4 w-4 rounded-full bg-white transition-transform ${u.showInContacts ? 'translate-x-6' : 'translate-x-1'}`} />
                   </button>
                 </td>
                 <td className="px-4 py-3 text-sm">
@@ -1189,6 +1198,21 @@ export function UsersPage() {
                 </td>
                 <td className="px-5 py-3.5">
                   <div className="flex gap-1.5">
+                    {/* Bistums-Admin ernennen: nur globaler Admin, nur Miniteam mit Bistum */}
+                    {isAdmin && u.role === 'miniteam' && u.dioceseId && (
+                      <button
+                        onClick={() => dioceseAdminMutation.mutate({ uid: u.uid, isDioceseAdmin: !u.isDioceseAdmin })}
+                        disabled={dioceseAdminMutation.isPending}
+                        className={`text-[12px] disabled:opacity-40 px-2 py-1 rounded hover:bg-canvas transition-colors border ${
+                          u.isDioceseAdmin ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink hover:border-hairline-strong'
+                        }`}
+                        title={u.isDioceseAdmin ? 'Bistums-Admin entziehen' : 'Zum Bistums-Admin ernennen (darf das Design des Bistums ändern)'}
+                        aria-pressed={!!u.isDioceseAdmin}
+                      >
+                        🎨
+                      </button>
+                    )}
+
                     {/* Reset password (nicht für Geräte ohne Konto) */}
                     {u.isAnonymous ? null : resetSuccessUid === u.uid ? (
                       <span className="text-[12px] text-[#16a34a] px-2 py-1">✓ E-Mail gesendet</span>

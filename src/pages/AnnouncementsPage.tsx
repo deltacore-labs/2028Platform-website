@@ -11,7 +11,7 @@ import { useAuth } from '../context/AuthContext'
 import type { Announcement, AnnouncementPriority, UserRole } from '../types'
 
 const priorityAccent: Record<AnnouncementPriority, string> = {
-  info: 'border-l-2 border-[#a8c8e8]',
+  info: 'border-l-2 border-sky',
   important: 'border-l-2 border-[#f4c5a8]',
   critical: 'border-l-2 border-[#dc2626]',
 }
@@ -157,7 +157,7 @@ export function AnnouncementsPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h2 className="font-display text-[32px] text-ink" style={{ fontWeight: 300, letterSpacing: '-0.32px' }}>
+          <h2 className="font-display text-[32px] text-ink" style={{ fontWeight: 500 }}>
             Ankündigungen
           </h2>
           <p className="text-muted text-[13px] mt-0.5 tracking-[0.16px]">
@@ -169,7 +169,7 @@ export function AnnouncementsPage() {
           className={`px-5 py-2.5 rounded-pill text-[15px] font-medium transition-colors ${
             showForm
               ? 'bg-surface border border-hairline-strong text-ink hover:bg-canvas'
-              : 'bg-ink-warm hover:bg-ink text-white'
+              : 'bg-primary hover:bg-primary-deep text-white'
           }`}
         >
           {showForm ? 'Abbrechen' : '+ Neu'}
@@ -178,7 +178,7 @@ export function AnnouncementsPage() {
 
       {/* Form */}
       {showForm && (
-        <div className="bg-surface border border-hairline rounded-xl p-6 mb-6 shadow-[0_4px_16px_rgba(0,0,0,0.04)]">
+        <div className="bg-surface border border-hairline rounded-xl p-6 mb-6 ">
           <p className="text-[11px] font-semibold tracking-[0.8px] uppercase text-muted mb-4">
             Neue Ankündigung
           </p>
@@ -189,7 +189,7 @@ export function AnnouncementsPage() {
                 value={text}
                 onChange={e => setText(e.target.value)}
                 rows={3}
-                className="w-full bg-surface text-ink rounded-lg px-4 py-3 border border-hairline-strong text-[15px] focus:outline-none focus:border-ink transition-colors resize-none placeholder:text-muted-soft"
+                className="w-full bg-surface text-ink rounded-lg px-4 py-3 border border-hairline-strong text-[15px] focus:outline-none focus:border-primary transition-colors resize-none placeholder:text-muted-soft"
                 placeholder="Ankündigungstext…"
               />
             </div>
@@ -199,7 +199,7 @@ export function AnnouncementsPage() {
               <select
                 value={priority}
                 onChange={e => setPriority(e.target.value as AnnouncementPriority)}
-                className="bg-surface text-ink rounded-lg px-4 py-3 border border-hairline-strong text-[15px] focus:outline-none focus:border-ink transition-colors"
+                className="bg-surface text-ink rounded-lg px-4 py-3 border border-hairline-strong text-[15px] focus:outline-none focus:border-primary transition-colors"
               >
                 <option value="info">Info</option>
                 <option value="important">Wichtig</option>
@@ -352,7 +352,7 @@ export function AnnouncementsPage() {
             <button
               onClick={() => createMutation.mutate()}
               disabled={!text.trim() || !ackAudienceValid || createMutation.isPending || reachesNobody}
-              className="bg-ink-warm hover:bg-ink disabled:opacity-40 text-white text-[15px] font-medium px-5 py-2.5 rounded-pill transition-colors"
+              className="bg-primary hover:bg-primary-deep disabled:opacity-40 text-white text-[15px] font-medium px-5 py-2.5 rounded-pill transition-colors"
             >
               {createMutation.isPending ? 'Senden…' : 'Senden'}
             </button>
@@ -367,12 +367,12 @@ export function AnnouncementsPage() {
           placeholder="Text suchen…"
           value={search}
           onChange={e => setSearch(e.target.value)}
-          className="flex-1 min-w-[160px] bg-surface text-ink rounded-lg px-3 py-2.5 border border-hairline-strong text-[14px] focus:outline-none focus:border-ink transition-colors placeholder:text-muted-soft"
+          className="flex-1 min-w-[160px] bg-surface text-ink rounded-lg px-3 py-2.5 border border-hairline-strong text-[14px] focus:outline-none focus:border-primary transition-colors placeholder:text-muted-soft"
         />
         <select
           value={filterPriority}
           onChange={e => setFilterPriority(e.target.value as AnnouncementPriority | '')}
-          className="bg-surface text-ink rounded-lg px-3 py-2.5 border border-hairline-strong text-[14px] focus:outline-none focus:border-ink transition-colors"
+          className="bg-surface text-ink rounded-lg px-3 py-2.5 border border-hairline-strong text-[14px] focus:outline-none focus:border-primary transition-colors"
         >
           <option value="">Alle Prioritäten</option>
           <option value="info">Info</option>

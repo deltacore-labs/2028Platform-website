@@ -48,7 +48,7 @@ export function LocationsPage() {
   return (
     <div className="p-4 md:p-8 max-w-3xl">
       <div className="mb-8">
-        <h2 className="font-display text-[32px] text-ink" style={{ fontWeight: 300 }}>Orte</h2>
+        <h2 className="font-display text-[32px] text-ink" style={{ fontWeight: 500 }}>Orte</h2>
         <p className="text-muted text-[13px] mt-0.5">Orte für Veranstaltungen und Kartenansicht</p>
       </div>
       <div className="bg-surface border border-hairline rounded-xl p-5 mb-6 space-y-4">
@@ -66,7 +66,7 @@ export function LocationsPage() {
         </div>
         <textarea value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Beschreibung (optional)" rows={2} className="w-full bg-surface rounded-lg px-4 py-3 border border-hairline-strong resize-none" />
         <div className="flex gap-2">
-          <button onClick={() => saveMutation.mutate()} disabled={!valid || saveMutation.isPending} className="bg-ink-warm text-white px-5 py-2.5 rounded-pill disabled:opacity-40">
+          <button onClick={() => saveMutation.mutate()} disabled={!valid || saveMutation.isPending} className="bg-primary text-white px-5 py-2.5 rounded-pill disabled:opacity-40">
             {saveMutation.isPending ? 'Speichern…' : 'Speichern'}
           </button>
           {editingId && <button onClick={() => { setEditingId(null); setForm(emptyForm) }} className="px-4 py-2 text-muted">Abbrechen</button>}
@@ -80,7 +80,7 @@ export function LocationsPage() {
               <p className="font-medium text-ink">{location.name}</p>
               <p className="text-[13px] text-muted mt-1">{TYPE_LABELS[location.type]} · {location.lat}, {location.lng}</p>
               {location.description && <p className="text-[13px] text-body mt-1">{location.description}</p>}
-              <a href={`https://www.google.com/maps/search/?api=1&query=${location.lat},${location.lng}`} target="_blank" rel="noreferrer" className="inline-block text-[13px] text-ink-warm mt-2 hover:underline">Auf Karte prüfen ↗</a>
+              <a href={`https://www.google.com/maps/search/?api=1&query=${location.lat},${location.lng}`} target="_blank" rel="noreferrer" className="inline-block text-[13px] text-primary mt-2 hover:underline">Auf Karte prüfen ↗</a>
             </div>
             <div className="flex gap-1">
               <button onClick={() => edit(location)} className="text-[13px] text-muted px-2.5 py-1.5">Bearbeiten</button>

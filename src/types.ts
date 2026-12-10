@@ -25,6 +25,8 @@ export interface AppUser {
   groupId: string | null
   phone: string | null
   dioceseId: string | null
+  /** Bistums-Admin: Miniteam-Mitglied, das das Design seines Bistums ändern darf. */
+  isDioceseAdmin?: boolean
   matrixUserId: string | null
   matrixUsername: string | null
   hasAccount: boolean
@@ -142,17 +144,12 @@ export interface AppEvent {
   createdAt: number
 }
 
-export interface JoinRequest {
-  id: string
-  requester_uid: string
-  requester_name: string
-  created_at: number
-}
-
 export interface Diocese {
   id: string
   name: string
   sortOrder: number
+  /** Design der Website für dieses Bistum; `null`/fehlt = Standard (SAP). */
+  theme?: { theme: 'sap' | 'uber' | 'gamma' | 'paypal' | 'mydealz'; accent: string | null } | null
 }
 
 /** Kategorie eines Kontakts (eigenes Kontaktmodell, unabhängig von Benutzerkonten). */

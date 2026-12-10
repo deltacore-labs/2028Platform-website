@@ -149,14 +149,14 @@ export function EventsPage() {
 
   const hasFilter = search || filterRole || filterGroup
 
-  const inputClass = "w-full bg-surface text-ink rounded-lg px-4 py-3 border border-hairline-strong text-[15px] focus:outline-none focus:border-ink transition-colors placeholder:text-muted-soft"
+  const inputClass = "w-full bg-surface text-ink rounded-lg px-4 py-3 border border-hairline-strong text-[15px] focus:outline-none focus:border-primary transition-colors placeholder:text-muted-soft"
 
   return (
     <div className="p-4 md:p-8 max-w-3xl">
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h2 className="font-display text-[32px] text-ink" style={{ fontWeight: 300, letterSpacing: '-0.32px' }}>
+          <h2 className="font-display text-[32px] text-ink" style={{ fontWeight: 500 }}>
             Veranstaltungen
           </h2>
           <p className="text-muted text-[13px] mt-0.5 tracking-[0.16px]">
@@ -168,7 +168,7 @@ export function EventsPage() {
           className={`px-5 py-2.5 rounded-pill text-[15px] font-medium transition-colors ${
             showForm
               ? 'bg-surface border border-hairline-strong text-ink hover:bg-canvas'
-              : 'bg-ink-warm hover:bg-ink text-white'
+              : 'bg-primary hover:bg-primary-deep text-white'
           }`}
         >
           {showForm ? 'Abbrechen' : '+ Neu'}
@@ -177,7 +177,7 @@ export function EventsPage() {
 
       {/* Form */}
       {showForm && (
-        <div className="bg-surface border border-hairline rounded-xl p-6 mb-6 shadow-[0_4px_16px_rgba(0,0,0,0.04)] space-y-4">
+        <div className="bg-surface border border-hairline rounded-xl p-6 mb-6  space-y-4">
           <p className="text-[11px] font-semibold tracking-[0.8px] uppercase text-muted">
             {editingId ? 'Veranstaltung bearbeiten' : 'Neue Veranstaltung'}
           </p>
@@ -286,7 +286,7 @@ export function EventsPage() {
           <button
             onClick={() => createMutation.mutate()}
             disabled={title.trim().length < 2 || !startDate || !endDate || (targetAudience === 'groups' && targetGroupIds.length === 0) || createMutation.isPending}
-            className="bg-ink-warm hover:bg-ink disabled:opacity-40 text-white text-[15px] font-medium px-5 py-2.5 rounded-pill transition-colors"
+            className="bg-primary hover:bg-primary-deep disabled:opacity-40 text-white text-[15px] font-medium px-5 py-2.5 rounded-pill transition-colors"
           >
             {createMutation.isPending ? 'Speichern…' : editingId ? 'Änderungen speichern' : 'Speichern'}
           </button>
@@ -300,12 +300,12 @@ export function EventsPage() {
           placeholder="Titel suchen…"
           value={search}
           onChange={e => setSearch(e.target.value)}
-          className="flex-1 min-w-[160px] bg-surface text-ink rounded-lg px-3 py-2.5 border border-hairline-strong text-[14px] focus:outline-none focus:border-ink transition-colors placeholder:text-muted-soft"
+          className="flex-1 min-w-[160px] bg-surface text-ink rounded-lg px-3 py-2.5 border border-hairline-strong text-[14px] focus:outline-none focus:border-primary transition-colors placeholder:text-muted-soft"
         />
         <select
           value={filterRole}
           onChange={e => setFilterRole(e.target.value)}
-          className="bg-surface text-ink rounded-lg px-3 py-2.5 border border-hairline-strong text-[14px] focus:outline-none focus:border-ink transition-colors"
+          className="bg-surface text-ink rounded-lg px-3 py-2.5 border border-hairline-strong text-[14px] focus:outline-none focus:border-primary transition-colors"
         >
           <option value="">Alle Rollen</option>
           {ALL_ROLES.map(r => (
@@ -315,7 +315,7 @@ export function EventsPage() {
         <select
           value={filterGroup}
           onChange={e => setFilterGroup(e.target.value)}
-          className="bg-surface text-ink rounded-lg px-3 py-2.5 border border-hairline-strong text-[14px] focus:outline-none focus:border-ink transition-colors"
+          className="bg-surface text-ink rounded-lg px-3 py-2.5 border border-hairline-strong text-[14px] focus:outline-none focus:border-primary transition-colors"
         >
           <option value="">Alle Gruppen</option>
           {groups.map(g => (

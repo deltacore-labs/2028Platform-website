@@ -84,7 +84,7 @@ function SortableDioceseTile({
     <div
       ref={setNodeRef}
       style={style}
-      className="w-72 shrink-0 bg-surface border border-hairline rounded-xl flex flex-col overflow-hidden shadow-[0_2px_8px_rgba(0,0,0,0.04)] max-h-[calc(100vh-160px)]"
+      className="w-72 shrink-0 bg-surface border border-hairline rounded-xl flex flex-col overflow-hidden  max-h-[calc(100vh-160px)]"
     >
       {/* Header */}
       <div className="flex items-center gap-2 px-3 py-2.5 border-b border-hairline bg-canvas shrink-0">
@@ -107,7 +107,7 @@ function SortableDioceseTile({
           <p className="text-[14px] font-medium text-ink truncate">{diocese.name}</p>
           <p className="text-[10px] font-mono text-muted-soft truncate">{diocese.id}</p>
         </div>
-        <span className="text-[11px] text-muted bg-canvas-deep/40 rounded-full px-2 py-0.5 shrink-0">
+        <span className="text-[11px] text-muted bg-surface-strong rounded-full px-2 py-0.5 shrink-0">
           {tileMembers.length}
         </span>
       </div>
@@ -127,7 +127,7 @@ function SortableDioceseTile({
               {miniteam.map(u => (
                 <li
                   key={u.uid}
-                  className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 bg-[#f5f0fa] border border-[#e9d5ff]"
+                  className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 bg-band-lavender border border-[#e9d5ff]"
                 >
                   <span
                     className="w-2 h-2 rounded-full shrink-0"
@@ -137,7 +137,7 @@ function SortableDioceseTile({
                   <span className="flex-1 text-[13px] text-[#4c1d95] font-medium truncate">{u.name}</span>
                   <button
                     onClick={() => onDemoteMiniteam(u.uid)}
-                    className="text-[11px] text-[#7c3aed] hover:text-[#dc2626] transition-colors shrink-0 px-1"
+                    className="text-[11px] text-primary hover:text-[#dc2626] transition-colors shrink-0 px-1"
                     title="Miniteam-Status entfernen (→ Leitung)"
                   >
                     ×
@@ -169,7 +169,7 @@ function SortableDioceseTile({
                       const val = e.target.value
                       onGroupMove(g.id, g.name, val === '__none__' ? null : val)
                     }}
-                    className="w-full text-[11px] bg-surface border border-hairline rounded-md px-1.5 py-1 text-muted focus:outline-none focus:border-ink transition-colors"
+                    className="w-full text-[11px] bg-surface border border-hairline rounded-md px-1.5 py-1 text-muted focus:outline-none focus:border-primary transition-colors"
                   >
                     <option value="__none__">Kein Bistum</option>
                     {allDioceses.map(d => (
@@ -214,7 +214,7 @@ function SortableDioceseTile({
                     {u.role !== 'admin' && (
                       <button
                         onClick={() => onPromoteMiniteam(u.uid)}
-                        className="text-[11px] text-muted hover:text-[#7c3aed] transition-colors mb-1.5 block"
+                        className="text-[11px] text-muted hover:text-primary transition-colors mb-1.5 block"
                         title="Als Miniteam branden"
                       >
                         Als Miniteam branden →
@@ -227,7 +227,7 @@ function SortableDioceseTile({
                         const val = e.target.value
                         onPersonDioceseChange(u.uid, val === '__none__' ? null : val)
                       }}
-                      className="w-full text-[11px] bg-surface border border-hairline rounded-md px-1.5 py-1 text-muted focus:outline-none focus:border-ink transition-colors mb-1"
+                      className="w-full text-[11px] bg-surface border border-hairline rounded-md px-1.5 py-1 text-muted focus:outline-none focus:border-primary transition-colors mb-1"
                     >
                       <option value="__none__">Kein Bistum</option>
                       {allDioceses.map(d => (
@@ -241,7 +241,7 @@ function SortableDioceseTile({
                         const val = e.target.value
                         onPersonGroupChange(u.uid, val === '__none__' ? null : val)
                       }}
-                      className="w-full text-[11px] bg-surface border border-hairline rounded-md px-1.5 py-1 text-muted focus:outline-none focus:border-ink transition-colors"
+                      className="w-full text-[11px] bg-surface border border-hairline rounded-md px-1.5 py-1 text-muted focus:outline-none focus:border-primary transition-colors"
                     >
                       <option value="__none__">Keine Gruppe</option>
                       {groupsForDiocese.map(g => (
@@ -314,7 +314,7 @@ function UnassignedTile({
                       const val = e.target.value
                       if (val !== '__none__') onGroupMove(g.id, g.name, val)
                     }}
-                    className="w-full text-[11px] bg-surface border border-hairline rounded-md px-1.5 py-1 text-muted focus:outline-none focus:border-ink transition-colors"
+                    className="w-full text-[11px] bg-surface border border-hairline rounded-md px-1.5 py-1 text-muted focus:outline-none focus:border-primary transition-colors"
                   >
                     <option value="__none__">Bistum zuweisen…</option>
                     {allDioceses.map(d => (
@@ -351,7 +351,7 @@ function UnassignedTile({
                     {u.role !== 'admin' && u.role !== 'miniteam' && (
                       <button
                         onClick={() => onPromoteMiniteam(u.uid)}
-                        className="text-[11px] text-muted hover:text-[#7c3aed] transition-colors mb-1.5 block"
+                        className="text-[11px] text-muted hover:text-primary transition-colors mb-1.5 block"
                       >
                         Als Miniteam branden →
                       </button>
@@ -363,7 +363,7 @@ function UnassignedTile({
                         const val = e.target.value
                         if (val !== '__none__') onPersonDioceseChange(u.uid, val)
                       }}
-                      className="w-full text-[11px] bg-surface border border-hairline rounded-md px-1.5 py-1 text-muted focus:outline-none focus:border-ink transition-colors mb-1"
+                      className="w-full text-[11px] bg-surface border border-hairline rounded-md px-1.5 py-1 text-muted focus:outline-none focus:border-primary transition-colors mb-1"
                     >
                       <option value="__none__">Bistum zuweisen…</option>
                       {allDioceses.map(d => (
@@ -377,7 +377,7 @@ function UnassignedTile({
                         const val = e.target.value
                         onPersonGroupChange(u.uid, val === '__none__' ? null : val)
                       }}
-                      className="w-full text-[11px] bg-surface border border-hairline rounded-md px-1.5 py-1 text-muted focus:outline-none focus:border-ink transition-colors"
+                      className="w-full text-[11px] bg-surface border border-hairline rounded-md px-1.5 py-1 text-muted focus:outline-none focus:border-primary transition-colors"
                     >
                       <option value="__none__">Gruppe zuweisen…</option>
                       {allGroups.map(g => (
@@ -491,7 +491,7 @@ export function StrukturPage() {
   return (
     <div className="p-4 md:p-6 h-full flex flex-col">
       <div className="mb-6 shrink-0">
-        <h2 className="font-display text-[32px] text-ink" style={{ fontWeight: 300, letterSpacing: '-0.32px' }}>
+        <h2 className="font-display text-[32px] text-ink" style={{ fontWeight: 500 }}>
           Struktur
         </h2>
         <p className="text-muted text-[13px] mt-0.5 tracking-[0.16px]">

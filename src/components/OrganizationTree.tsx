@@ -456,13 +456,13 @@ function NodeCard({
   return (
     <div
       ref={refCallback}
-      className={`absolute rounded-xl border flex items-center px-3 shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition-[border-color,box-shadow,opacity] ${
+      className={`absolute rounded-xl border flex items-center px-3  transition-[border-color,box-shadow,opacity] ${
         dark ? 'bg-canvas-deep border-canvas-deep'
           : node.type === 'malteser' ? 'bg-red-50 border-red-200'
-            : accent ? 'bg-[#f5f0fa] border-[#e9d5ff]'
+            : accent ? 'bg-band-lavender border-[#e9d5ff]'
             : warning ? 'bg-amber-50 border-amber-200 border-dashed'
               : 'bg-surface border-hairline'
-      } ${isDropTarget ? 'ring-2 ring-[#7c3aed] ring-offset-2 border-[#7c3aed]' : ''} ${isDragging && !overlay ? 'opacity-20' : ''} ${overlay ? 'shadow-xl' : ''}`}
+      } ${isDropTarget ? 'ring-2 ring-primary ring-offset-2 border-primary' : ''} ${isDragging && !overlay ? 'opacity-20' : ''} ${overlay ? 'shadow-xl' : ''}`}
       style={{
         left: overlay ? 0 : node.x,
         top: overlay ? 0 : node.y,
@@ -476,7 +476,7 @@ function NodeCard({
         <button
           type="button"
           onClick={() => onSelectPerson(node.entityId)}
-          className="min-w-0 flex-1 text-left rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7c3aed]"
+          className="min-w-0 flex-1 text-left rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           aria-label={`Details zu ${node.label} anzeigen`}
           title={node.label}
         >
@@ -488,7 +488,7 @@ function NodeCard({
           <p className={`text-[12px] font-medium leading-tight truncate ${dark ? 'text-white' : node.type === 'malteser' ? 'text-red-800' : accent ? 'text-[#4c1d95]' : 'text-ink'}`}>
             {node.label}
           </p>
-          <p className={`text-[10px] mt-1 truncate ${dark ? 'text-white/55' : node.type === 'malteser' ? 'text-red-600' : accent ? 'text-[#7c3aed]' : 'text-muted'}`}>
+          <p className={`text-[10px] mt-1 truncate ${dark ? 'text-white/55' : node.type === 'malteser' ? 'text-red-600' : accent ? 'text-primary' : 'text-muted'}`}>
             {node.sub}
           </p>
         </div>
