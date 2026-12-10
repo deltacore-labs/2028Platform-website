@@ -9,7 +9,8 @@ import { AssigneeChip } from '../components/AssigneeChip'
 import { ResolveEmergencyDialog } from '../components/ResolveEmergencyDialog'
 import { StatusBadge } from '../components/StatusBadge'
 import { useAuth } from '../context/AuthContext'
-import { canTakeOver, checkCanResolve, type ResolveCheck } from '../lib/emergencyWorkflow'
+import { toInitials } from '../lib/initials'
+import { canTakeOver, canViewDetails, checkCanResolve } from '../lib/emergencyWorkflow'
 import type { EmergencyReport } from '../types'
 
 const typeLabel: Record<string, string> = {
@@ -39,14 +40,14 @@ function ReportActions({
   onResolve,
 }: {
   report: EmergencyReport
-  canResolve: ResolveCheck
+  canResolve: boolean
   takeOverPending: boolean
   onTakeOver: () => void
   onResolve: () => void
 }) {
-  // Bei offenen Notfällen ist Abschließen nur dem Admin (Sonderfall) angeboten;
-  // alle anderen müssen den Notfall zuerst übernehmen.
-  const showResolve = report.status === 'in_progress' || canResolve.allowed
+  // Abschließen erscheint nur nach dem Übernehmen und nur für den Übernehmer (bzw. Admin).
+  // Alle anderen sehen den Button gar nicht.
+  if (!canTakeOver(report) && !canResolve) return null
   return (
     <div className="flex max-w-[190px] flex-col items-stretch gap-2 shrink-0">
       {canTakeOver(report) && (
@@ -58,18 +59,13 @@ function ReportActions({
           Übernehmen
         </button>
       )}
-      {showResolve && (
+      {canResolve && (
         <button
           onClick={onResolve}
-          disabled={!canResolve.allowed}
-          title={canResolve.allowed ? undefined : canResolve.reason}
-          className="bg-[#f0faf4] hover:bg-[#dcfce7] text-[#16a34a] border border-[#bbf7d0] text-[13px] font-medium px-4 py-2 rounded-pill transition-colors disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#f0faf4]"
+          className="bg-[#f0faf4] hover:bg-[#dcfce7] text-[#16a34a] border border-[#bbf7d0] text-[13px] font-medium px-4 py-2 rounded-pill transition-colors"
         >
           Abschließen
         </button>
-      )}
-      {showResolve && !canResolve.allowed && (
-        <p className="text-muted text-[12px] leading-snug">{canResolve.reason}</p>
       )}
     </div>
   )
@@ -152,7 +148,9 @@ export function EmergencyPage() {
             Aktiv ({active.length})
           </p>
           <div className="space-y-3">
-            {active.map(r => (
+            {active.map(r => {
+              const showDetails = canViewDetails(r, appUser)
+              return (
               <div
                 key={r.id}
                 className="bg-surface border border-hairline rounded-xl p-5 shadow-[0_4px_16px_rgba(0,0,0,0.04)]"
@@ -168,7 +166,16 @@ export function EmergencyPage() {
                       <AssigneeChip name={r.assignedToName} />
                     </div>
                     <p className="text-body text-[15px]">{r.reporterName}</p>
-                    {r.reporterPhone && (
+                    {!showDetails && (
+                      <p className="mt-3 rounded-lg bg-[#f5f5f4] px-3 py-2 text-muted text-[12px]">
+                        {r.status === 'open'
+                          ? 'Details (Telefon, Gruppe, Standort) erscheinen nach dem Übernehmen.'
+                          : toInitials(r.assignedToName)
+                            ? `Wird bearbeitet von ${toInitials(r.assignedToName)}.`
+                            : 'Wird bereits bearbeitet.'}
+                      </p>
+                    )}
+                    {showDetails && r.reporterPhone && (
                       <a
                         href={`tel:${r.reporterPhone}`}
                         className="text-ink-warm text-[14px] hover:underline underline-offset-2"
@@ -176,7 +183,7 @@ export function EmergencyPage() {
                         {r.reporterPhone}
                       </a>
                     )}
-                    {(r.groupName || r.groupLeaders.length > 0) && (
+                    {showDetails && (r.groupName || r.groupLeaders.length > 0) && (
                       <div className="mt-4 rounded-xl border border-hairline bg-[#fafaf9] px-3.5 py-3">
                         {r.groupName && (
                           <div className="flex items-baseline gap-2 text-[13px]">
@@ -209,7 +216,7 @@ export function EmergencyPage() {
                         ))}
                       </div>
                     )}
-                    {r.lat != null && r.lng != null ? (
+                    {showDetails && (r.lat != null && r.lng != null ? (
                       <div className="mt-4 overflow-hidden rounded-xl border border-hairline bg-white">
                         <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-3">
                           <span className="text-muted text-[12px] tabular-nums">
@@ -239,14 +246,14 @@ export function EmergencyPage() {
                       <p className="mt-3 rounded-lg bg-[#f5f5f4] px-3 py-2 text-muted text-[12px]">
                         Kein Standort vom Gerät übertragen
                       </p>
-                    )}
+                    ))}
                     <p className="text-muted text-[13px] mt-2">
                       {formatReportTimestamp(r.createdAt)}
                     </p>
                   </div>
                   <ReportActions
                     report={r}
-                    canResolve={checkCanResolve(r, appUser)}
+                    canResolve={checkCanResolve(r, appUser).allowed}
                     takeOverPending={takeOver.isPending && takeOver.variables === r.id}
                     onTakeOver={() => takeOver.mutate(r.id)}
                     onResolve={() => {
@@ -256,7 +263,8 @@ export function EmergencyPage() {
                   />
                 </div>
               </div>
-            ))}
+              )
+            })}
           </div>
         </section>
       )}

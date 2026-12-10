@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { fetchAnnouncements, createAnnouncement, deleteAnnouncement, archiveAnnouncement, unarchiveAnnouncement } from '../api/announcements'
 import { AcknowledgmentOverview } from '../components/AcknowledgmentOverview'
@@ -40,11 +41,18 @@ const ROLE_LABELS: Partial<Record<UserRole, string>> = {
 export function AnnouncementsPage() {
   const { appUser } = useAuth()
   const queryClient = useQueryClient()
-  const [showForm, setShowForm] = useState(false)
+  // Vorbelegung aus der Nutzerliste: /announcements?tags=id1,id2
+  const [searchParams] = useSearchParams()
+  const [prefilledTagIds] = useState(() => (searchParams.get('tags') ?? '').split(',').filter(Boolean))
+  const [showForm, setShowForm] = useState(
+    () => prefilledTagIds.length > 0 && (appUser?.role === 'miniteam' || appUser?.role === 'admin'),
+  )
   const [text, setText] = useState('')
   const [priority, setPriority] = useState<AnnouncementPriority>('info')
   const [targetGroupIds, setTargetGroupIds] = useState<string[]>([])
-  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
+  const [selectedTagIds, setSelectedTagIds] = useState<string[]>(() =>
+    appUser?.role === 'miniteam' || appUser?.role === 'admin' ? prefilledTagIds : [],
+  )
   const [requiresAck, setRequiresAck] = useState(false)
   const [ackTargetRoles, setAckTargetRoles] = useState<UserRole[]>(DEFAULT_ACK_ROLES)
   const [ackTargetGroupIds, setAckTargetGroupIds] = useState<string[]>([])

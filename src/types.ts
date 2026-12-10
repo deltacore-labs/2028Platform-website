@@ -10,6 +10,8 @@ export interface Tag {
   name: string
   dioceseId?: string | null
   groupId?: string | null
+  /** Rolle, zu der dieser Tag automatisch gehört (Miniteam, Leiter, Malteser). */
+  role?: UserRole | null
   createdBy: string
   createdAt: string
 }

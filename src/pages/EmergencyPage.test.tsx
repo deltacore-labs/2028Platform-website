@@ -88,10 +88,10 @@ describe('EmergencyPage Workflow', () => {
       expect(await screen.findByRole('button', { name: 'Abschließen' })).toBeEnabled()
     })
 
-    it('ist für andere Einsatzkräfte deaktiviert und erklärt warum (ohne vollen Namen)', async () => {
+    it('ist für andere Einsatzkräfte nicht sichtbar; sie sehen, wer den Notfall bearbeitet (ohne vollen Namen)', async () => {
       renderPage('miniteam', [inProgress({ assignedTo: 'uid-other' })])
-      expect(await screen.findByRole('button', { name: 'Abschließen' })).toBeDisabled()
-      expect(screen.getByText('Nur der Übernehmer (ASC) kann diesen Notfall abschließen.')).toBeInTheDocument()
+      expect(await screen.findByText('Wird bearbeitet von ASC.')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Abschließen/ })).not.toBeInTheDocument()
       expect(screen.queryByText(/Schmidt/)).not.toBeInTheDocument()
     })
 
@@ -135,15 +135,46 @@ describe('EmergencyPage Workflow', () => {
     })
   })
 
+  describe('Details erst nach dem Übernehmen', () => {
+    const withDetails = {
+      reporterPhone: '+49 170 1234567',
+      groupName: 'Gruppe Nord',
+      lat: 48.1,
+      lng: 11.5,
+    }
+
+    it('zeigt bei offenen Notfällen nur die Übersicht und Übernehmen', async () => {
+      renderPage('malteser', [makeReport(withDetails)])
+      expect(await screen.findByText('Max Melder')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Übernehmen' })).toBeInTheDocument()
+      expect(screen.queryByText('+49 170 1234567')).not.toBeInTheDocument()
+      expect(screen.queryByText('Gruppe Nord')).not.toBeInTheDocument()
+      expect(screen.queryByText(/OpenStreetMap/)).not.toBeInTheDocument()
+    })
+
+    it('zeigt dem Übernehmer die Details', async () => {
+      renderPage('malteser', [inProgress(withDetails)])
+      expect(await screen.findByText('+49 170 1234567')).toBeInTheDocument()
+      expect(screen.getByText('Gruppe Nord')).toBeInTheDocument()
+    })
+
+    it('zeigt anderen nur die Übersicht mit Bearbeiter-Kürzel', async () => {
+      renderPage('miniteam', [inProgress({ ...withDetails, assignedTo: 'uid-other' })])
+      expect(await screen.findByLabelText('Übernommen von ASC')).toBeInTheDocument()
+      expect(screen.queryByText('+49 170 1234567')).not.toBeInTheDocument()
+      expect(screen.queryByText('Gruppe Nord')).not.toBeInTheDocument()
+    })
+  })
+
   describe('Admin-Sonderfall', () => {
-    it('darf fremde und offene Notfälle abschließen – aber ebenfalls nur über den Dialog', async () => {
+    it('darf fremde, laufende Notfälle abschließen – nur über den Dialog; offene erst nach Übernehmen', async () => {
       const user = renderPage('admin', [
         makeReport({ id: 'open1' }),
         inProgress({ id: 'foreign', assignedTo: 'uid-other' }),
       ])
       const buttons = await screen.findAllByRole('button', { name: 'Abschließen' })
-      expect(buttons).toHaveLength(2)
-      buttons.forEach(button => expect(button).toBeEnabled())
+      expect(buttons).toHaveLength(1)
+      expect(screen.getByRole('button', { name: 'Übernehmen' })).toBeInTheDocument()
 
       await user.click(buttons[0])
       expect(resolveEmergencyReport).not.toHaveBeenCalled()

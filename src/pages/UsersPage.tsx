@@ -8,7 +8,7 @@ import { fetchTags, createTag, assignTagsToUser, bulkUpdateUserTags, describeTag
 import { useAuth } from '../context/AuthContext'
 import { authMethodLabel, availableAuthMethods, getAuthMethod, matchesAuthMethod } from '../lib/authMethod'
 import type { AppUser, AuthMethod, UserRole, Tag } from '../types'
-import { isGroupTag, filterUsersByTags } from '../lib/tagFilter'
+import { isGroupTag, isRoleTag, isSystemTag, filterUsersByTags } from '../lib/tagFilter'
 import { countUsersPerTag, matchesUserSearch } from '../lib/tagStats'
 
 const roleLabel: Record<UserRole, string> = {
@@ -43,10 +43,10 @@ function TagEditModal({ user, allTags, onSave, onClose, onCreateTag }: TagEditMo
   )
   const [newTagName, setNewTagName] = useState('')
 
-  const groupTagIds = new Set(allTags.filter(isGroupTag).map(t => t.id))
+  const systemTagIds = new Set(allTags.filter(isSystemTag).map(t => t.id))
 
   function toggleTag(id: string) {
-    if (groupTagIds.has(id)) return
+    if (systemTagIds.has(id)) return
     setLocalTagIds(prev =>
       prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id],
     )
@@ -73,7 +73,7 @@ function TagEditModal({ user, allTags, onSave, onClose, onCreateTag }: TagEditMo
           )}
           {allTags.map(tag => {
             const selected = localTagIds.includes(tag.id)
-            const locked = isGroupTag(tag)
+            const locked = isSystemTag(tag)
             return (
               <button
                 key={tag.id}
@@ -122,7 +122,7 @@ function TagEditModal({ user, allTags, onSave, onClose, onCreateTag }: TagEditMo
             Abbrechen
           </button>
           <button
-            onClick={() => onSave(localTagIds.filter(id => !groupTagIds.has(id)))}
+            onClick={() => onSave(localTagIds.filter(id => !systemTagIds.has(id)))}
             className="bg-ink-warm hover:bg-ink text-white text-[14px] font-medium px-4 py-2 rounded-lg transition-colors"
           >
             Speichern
@@ -146,7 +146,7 @@ function BulkTagModal({ mode, users, allTags, pending, onConfirm, onClose }: Bul
   const [chosen, setChosen] = useState<string[]>([])
   const counts = countUsersPerTag(users)
   // Gruppen-Tags werden vom System vergeben und sind hier nie wählbar.
-  const candidates = allTags.filter(t => !isGroupTag(t) && (mode === 'add' || counts.has(t.id)))
+  const candidates = allTags.filter(t => !isSystemTag(t) && (mode === 'add' || counts.has(t.id)))
   const verb = mode === 'add' ? 'hinzufügen' : 'entfernen'
 
   function toggle(id: string) {
@@ -538,10 +538,13 @@ export function UsersPage() {
     return true
   })
   const filtered = filterUsersByTags(baseFiltered, selectedTagIds)
+  // Die Ankündigung richtet sich nur nach den Tags, nicht nach Suche/Rollenfilter.
+  const tagRecipientCount = filterUsersByTags(users, selectedTagIds).length
 
   const hasActiveFilter = search || filterRole || filterDiocese || filterGroup || filterAuthMethod || selectedTagIds.length > 0
   const groupTags = allTags.filter(isGroupTag)
-  const manualTags = allTags.filter(t => !isGroupTag(t))
+  const roleTags = allTags.filter(isRoleTag)
+  const manualTags = allTags.filter(t => !isSystemTag(t))
 
   function toggleSelectedTag(id: string) {
     setSelectedTagIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
@@ -564,7 +567,7 @@ export function UsersPage() {
 
   function renderFilterChip(tag: Tag) {
     const active = selectedTagIds.includes(tag.id)
-    const group = isGroupTag(tag)
+    const group = isSystemTag(tag)
     return (
       <button
         key={tag.id}
@@ -833,15 +836,29 @@ export function UsersPage() {
                 {groupTags.map(renderFilterChip)}
               </div>
             )}
+            {roleTags.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] text-muted w-14 shrink-0">Rollen</span>
+                {roleTags.map(renderFilterChip)}
+              </div>
+            )}
           </div>
           {selectedTagIds.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setSelectedTagIds([])}
-              className="mt-2 text-[12px] text-muted hover:text-ink transition-colors underline"
-            >
-              Tag-Auswahl zurücksetzen
-            </button>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <Link
+                to={`/announcements?tags=${selectedTagIds.map(encodeURIComponent).join(',')}`}
+                className="px-3 py-1.5 rounded-lg bg-ink text-white text-[12px] font-medium hover:opacity-90 transition-opacity"
+              >
+                Nachricht an {tagRecipientCount} {tagRecipientCount === 1 ? 'Person' : 'Personen'} senden
+              </Link>
+              <button
+                type="button"
+                onClick={() => setSelectedTagIds([])}
+                className="text-[12px] text-muted hover:text-ink transition-colors underline"
+              >
+                Tag-Auswahl zurücksetzen
+              </button>
+            </div>
           )}
         </div>
       )}
@@ -1152,9 +1169,9 @@ export function UsersPage() {
                     {u.tags?.map(t => (
                       <span
                         key={t.id}
-                        title={isGroupTag(t) ? 'Wird automatisch über die Gruppe vergeben' : undefined}
+                        title={isRoleTag(t) ? 'Wird automatisch über die Rolle vergeben' : isGroupTag(t) ? 'Wird automatisch über die Gruppe vergeben' : undefined}
                         className={`rounded-full text-[11px] font-medium px-2 py-0.5 ${
-                          isGroupTag(t) ? 'bg-slate-100 text-slate-700' : 'bg-blue-100 text-blue-800'
+                          isSystemTag(t) ? 'bg-slate-100 text-slate-700' : 'bg-blue-100 text-blue-800'
                         }`}
                       >
                         {t.name}

@@ -1,5 +1,5 @@
 import type { AppUser } from '../types'
-import { isGroupTag } from './tagFilter'
+import { isSystemTag } from './tagFilter'
 
 /** Anzahl Personen je Tag-ID (aus der geladenen Nutzerliste). */
 export function countUsersPerTag(users: AppUser[]): Map<string, number> {
@@ -40,12 +40,12 @@ export function estimateRecipients(
  * Gibt `null` zurück, wenn sich für die Person nichts ändert.
  */
 export function computeBulkTagIds(user: AppUser, addIds: string[], removeIds: string[]): string[] | null {
-  const current = (user.tags ?? []).filter(t => !isGroupTag(t)).map(t => t.id)
+  const current = (user.tags ?? []).filter(t => !isSystemTag(t)).map(t => t.id)
   const next = new Set(current)
   for (const id of addIds) next.add(id)
   for (const id of removeIds) next.delete(id)
   // Gruppen-Tags dürfen nie über add/remove laufen
-  const groupIds = new Set((user.tags ?? []).filter(isGroupTag).map(t => t.id))
+  const groupIds = new Set((user.tags ?? []).filter(isSystemTag).map(t => t.id))
   const result = [...next].filter(id => !groupIds.has(id))
   const unchanged = result.length === current.length && result.every(id => current.includes(id))
   return unchanged ? null : result

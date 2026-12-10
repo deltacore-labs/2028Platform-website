@@ -20,10 +20,14 @@ describe('mapApiUser', () => {
   it('mappt API-Tags auf vollständige Tags', () => {
     const user = mapApiUser({
       ...base,
-      tags: [{ id: 't1', name: 'Gruppe 1', groupId: 'g1', dioceseId: null }],
+      tags: [
+        { id: 't1', name: 'Gruppe 1', groupId: 'g1', dioceseId: null },
+        { id: 'role-leader', name: 'Leiter', role: 'leader' },
+      ],
     })
     expect(user.tags).toEqual([
-      { id: 't1', name: 'Gruppe 1', groupId: 'g1', dioceseId: null, createdBy: '', createdAt: '' },
+      { id: 't1', name: 'Gruppe 1', groupId: 'g1', role: null, dioceseId: null, createdBy: '', createdAt: '' },
+      { id: 'role-leader', name: 'Leiter', groupId: null, role: 'leader', dioceseId: null, createdBy: '', createdAt: '' },
     ])
   })
 

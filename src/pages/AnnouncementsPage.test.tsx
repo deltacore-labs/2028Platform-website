@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Announcement, Group, UserRole } from '../types'
@@ -40,7 +41,7 @@ function renderPage(role: UserRole) {
   useAuth.mockReturnValue({ appUser: makeUser(role) })
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <AnnouncementsPage />
+      <MemoryRouter><AnnouncementsPage /></MemoryRouter>
     </QueryClientProvider>,
   )
 }

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { fetchTags, createTag, renameTag, deleteTag, describeTagError, type TagAction } from '../api/tags'
 import { fetchAllUsers } from '../api/users'
-import { isGroupTag } from '../lib/tagFilter'
+import { isRoleTag, isSystemTag } from '../lib/tagFilter'
 import { countUsersPerTag } from '../lib/tagStats'
 import type { AppUser, Tag } from '../types'
 
@@ -66,7 +66,7 @@ export function TagsPage() {
 
   const trimmedNew = newName.trim()
   const filtered = tags.filter(t => t.name.toLowerCase().includes(search.trim().toLowerCase()))
-  const manualCount = tags.filter(t => !isGroupTag(t)).length
+  const manualCount = tags.filter(t => !isSystemTag(t)).length
 
   function startEdit(tag: Tag) {
     setConfirmDeleteId(null)
@@ -114,7 +114,7 @@ export function TagsPage() {
         </div>
         <p className="text-muted text-[12px] mt-3">
           Tags ordnen Personen (z. B. „Bus 16“) und dienen als Zielgruppe bei Ankündigungen. Zugewiesen werden sie in
-          der Nutzerliste. Gruppen-Tags legt das System automatisch an.
+          der Nutzerliste. Gruppen- und Rollen-Tags (Miniteam, Leiter, Malteser) legt das System automatisch an.
         </p>
       </div>
 
@@ -143,7 +143,8 @@ export function TagsPage() {
           <p className="text-muted text-[15px]">{search ? 'Keine Treffer.' : 'Noch keine Tags vorhanden.'}</p>
         )}
         {filtered.map(tag => {
-          const group = isGroupTag(tag)
+          const system = isSystemTag(tag)
+          const systemLabel = isRoleTag(tag) ? 'Rollen-Tag' : 'Gruppen-Tag'
           const count = counts.get(tag.id) ?? 0
           return (
             <div key={tag.id} data-testid="tag-row" className="bg-surface border border-hairline rounded-xl">
@@ -201,18 +202,18 @@ export function TagsPage() {
                 <div className="px-5 py-4 flex items-center gap-3">
                   <div className="flex-1 min-w-0">
                     <span className="text-ink font-medium text-[15px]">{tag.name}</span>
-                    {group && (
+                    {system && (
                       <span
-                        title="Wird automatisch mit der Gruppe angelegt, umbenannt und gelöscht"
+                        title={isRoleTag(tag) ? 'Wird automatisch über die Rolle vergeben' : 'Wird automatisch mit der Gruppe angelegt, umbenannt und gelöscht'}
                         className="ml-2 text-[11px] font-semibold tracking-[0.8px] uppercase px-2 py-0.5 rounded-pill bg-slate-100 text-slate-700"
                       >
-                        Gruppen-Tag
+                        {systemLabel}
                       </span>
                     )}
                     <span className="text-muted text-[13px] ml-2">·</span>
                     <span className="text-muted text-[13px] ml-1">{personLabel(count)}</span>
                   </div>
-                  {!group && (
+                  {!system && (
                     <>
                       <button
                         onClick={() => startEdit(tag)}

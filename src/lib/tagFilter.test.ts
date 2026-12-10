@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AppUser, Tag } from '../types'
-import { filterUsersByTags, isGroupTag } from './tagFilter'
+import { filterUsersByTags, isGroupTag, isRoleTag, isSystemTag } from './tagFilter'
 
 const tag = (id: string): Tag => ({ id, name: id, createdBy: '', createdAt: '' })
 
@@ -30,6 +30,20 @@ describe('isGroupTag', () => {
     expect(isGroupTag({ groupId: 'g1' })).toBe(true)
     expect(isGroupTag({ groupId: null })).toBe(false)
     expect(isGroupTag({})).toBe(false)
+  })
+})
+
+describe('isRoleTag / isSystemTag', () => {
+  it('erkennt Rollen-Tags anhand der role', () => {
+    expect(isRoleTag({ role: 'leader' })).toBe(true)
+    expect(isRoleTag({ role: null })).toBe(false)
+    expect(isRoleTag({})).toBe(false)
+  })
+
+  it('behandelt Gruppen- und Rollen-Tags als System-Tags, Handtags nicht', () => {
+    expect(isSystemTag({ groupId: 'g1' })).toBe(true)
+    expect(isSystemTag({ role: 'miniteam' })).toBe(true)
+    expect(isSystemTag({ groupId: null, role: null })).toBe(false)
   })
 })
 
