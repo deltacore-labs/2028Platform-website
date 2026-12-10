@@ -166,6 +166,15 @@ describe('MatrixRoomsPage', () => {
     expect(setMatrixRoomLeaders).toHaveBeenCalledWith('r1', ['l1'])
   })
 
+  it('weist auf Räume hin, die auf dem Matrix-Server noch fehlen', async () => {
+    fetchMatrixRooms.mockResolvedValue([
+      room({ id: 'r1', name: 'Hotel Roma', matrixRoomId: null }),
+      room({ id: 'r2', name: 'Hotel Napoli', matrixRoomId: '!abc:server' }),
+    ])
+    renderPage()
+    expect(await screen.findAllByText(/Noch nicht auf dem Matrix-Server angelegt/)).toHaveLength(1)
+  })
+
   it('löscht einen Raum nach Bestätigung', async () => {
     fetchMatrixRooms.mockResolvedValue([room({ id: 'r1', name: 'Hotel Roma' })])
     renderPage()
