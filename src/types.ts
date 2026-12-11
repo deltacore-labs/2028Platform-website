@@ -89,6 +89,8 @@ export interface Announcement {
   /** Bestimmte Gruppen, von denen eine Rückmeldung angefordert wird (Backend-Vertrag, siehe api/announcements.ts). */
   acknowledgmentTargetGroupIds?: string[]
   acknowledgmentCount?: number
+  /** Anzahl der Personen, von denen eine Rückmeldung angefordert wurde (nur für Verwaltende). */
+  acknowledgmentTotal?: number
 }
 
 /** Eine Person, von der eine Rückmeldung angefordert wurde, samt Status. */

@@ -422,7 +422,9 @@ export function AnnouncementsPage() {
                     </span>
                     {canManage && a.requiresAcknowledgment && (
                       <span className="inline-flex items-center gap-1 rounded-pill bg-green-100 text-green-800 text-[11px] font-semibold tracking-[0.8px] uppercase px-2 py-0.5">
-                        ✓ {a.acknowledgmentCount ?? 0} Bestätigungen
+                        ✓ {a.acknowledgmentTotal !== undefined
+                          ? `${a.acknowledgmentCount ?? 0} von ${a.acknowledgmentTotal} geantwortet`
+                          : `${a.acknowledgmentCount ?? 0} Bestätigungen`}
                       </span>
                     )}
                     <span className="text-muted text-[13px]">

@@ -133,6 +133,14 @@ describe('AnnouncementsPage – Rückmeldung anfordern', () => {
     expect(screen.queryByText('OVERVIEW:without')).not.toBeInTheDocument()
   })
 
+  it('zeigt im Badge „x von y geantwortet"', async () => {
+    fetchAnnouncements.mockResolvedValue([
+      announcement({ id: 'with', requiresAcknowledgment: true, acknowledgmentCount: 3, acknowledgmentTotal: 12 }),
+    ])
+    renderPage('miniteam')
+    expect(await screen.findByText(/3 von 12 geantwortet/)).toBeInTheDocument()
+  })
+
   it('Leitende sehen die Übersicht nicht bei fremden Ankündigungen', async () => {
     fetchAnnouncements.mockResolvedValue([
       announcement({ id: 'fremd', createdBy: 'jemand-anders', requiresAcknowledgment: true }),

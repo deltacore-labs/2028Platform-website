@@ -56,32 +56,38 @@ export const unarchiveAnnouncement = (id: string) =>
   apiClient.post(`/v1/announcements/${id}/unarchive`).then(r => r.data)
 
 /**
- * BACKEND-VERTRAG (noch nicht implementiert, siehe PR):
  * GET /v1/announcements/:id/acknowledgments  (Rollen: Ersteller:in, Miniteam, Admin)
- * -> { recipients: [{ uid, name, role, group_id, group_name, acknowledged_at }] }
- * `recipients` enthält ALLE Personen, von denen eine Rückmeldung angefordert wurde
- * (aus acknowledgmentTargetRoles / acknowledgmentTargetGroupIds aufgelöst);
- * `acknowledged_at` ist Unix-Sekunden oder null, solange noch keine Antwort vorliegt.
+ * -> { total, acknowledgedCount, acknowledged: [Entry], pending: [Entry] }
+ * Entry: { uid, name, role, groupId, acknowledgedAt? } (acknowledgedAt in Unix-Sekunden, nur bei `acknowledged`).
+ * `pending` enthält nur aktuelle Empfänger:innen; `groupName` gibt es nicht, es wird über /v1/groups aufgelöst.
  */
-interface AcknowledgmentRecipientDto {
+interface AcknowledgmentEntryDto {
   uid: string
   name: string
   role: UserRole
-  group_id: string | null
-  group_name: string | null
-  acknowledged_at: number | null
+  groupId: string | null
+  acknowledgedAt?: number
 }
 
+interface AcknowledgmentStatusDto {
+  acknowledged?: AcknowledgmentEntryDto[]
+  pending?: AcknowledgmentEntryDto[]
+}
+
+const toRecipient = (d: AcknowledgmentEntryDto, acknowledgedAt: number | null): AcknowledgmentRecipient => ({
+  uid: d.uid,
+  name: d.name,
+  role: d.role,
+  groupId: d.groupId ?? null,
+  groupName: null,
+  acknowledgedAt,
+})
+
+/** Alle angefragten Personen: erst die offenen, dann die, die geantwortet haben. */
 export const fetchAnnouncementAcknowledgments = (id: string): Promise<AcknowledgmentRecipient[]> =>
   apiClient
-    .get<{ recipients?: AcknowledgmentRecipientDto[] }>(`/v1/announcements/${encodeURIComponent(id)}/acknowledgments`)
-    .then(r =>
-      (r.data.recipients ?? []).map(d => ({
-        uid: d.uid,
-        name: d.name,
-        role: d.role,
-        groupId: d.group_id ?? null,
-        groupName: d.group_name ?? null,
-        acknowledgedAt: d.acknowledged_at ?? null,
-      })),
-    )
+    .get<AcknowledgmentStatusDto>(`/v1/announcements/${encodeURIComponent(id)}/acknowledgments`)
+    .then(r => [
+      ...(r.data.pending ?? []).map(d => toRecipient(d, null)),
+      ...(r.data.acknowledged ?? []).map(d => toRecipient(d, d.acknowledgedAt ?? 0)),
+    ])

@@ -112,20 +112,20 @@ describe('createAnnouncement mit Zielgruppen für die Rückmeldung', () => {
 describe('fetchAnnouncementAcknowledgments', () => {
   beforeEach(() => get.mockReset())
 
-  it('ruft den Rückmelde-Endpunkt der Ankündigung auf und mappt snake_case', async () => {
+  it('mappt die Worker-Antwort: offene zuerst, dann Geantwortet', async () => {
     get.mockResolvedValue({
       data: {
-        recipients: [
-          { uid: 'u1', name: 'Anna', role: 'leader', group_id: 'g1', group_name: 'Gruppe A', acknowledged_at: 1_700_000_000 },
-          { uid: 'u2', name: 'Ben', role: 'leader', group_id: null, group_name: null, acknowledged_at: null },
-        ],
+        total: 2,
+        acknowledgedCount: 1,
+        acknowledged: [{ uid: 'u1', name: 'Anna', role: 'leader', groupId: 'g1', acknowledgedAt: 1_700_000_000 }],
+        pending: [{ uid: 'u2', name: 'Ben', role: 'leader', groupId: null }],
       },
     })
     const result = await fetchAnnouncementAcknowledgments('a 1')
     expect(get).toHaveBeenCalledWith('/v1/announcements/a%201/acknowledgments')
     expect(result).toEqual([
-      { uid: 'u1', name: 'Anna', role: 'leader', groupId: 'g1', groupName: 'Gruppe A', acknowledgedAt: 1_700_000_000 },
       { uid: 'u2', name: 'Ben', role: 'leader', groupId: null, groupName: null, acknowledgedAt: null },
+      { uid: 'u1', name: 'Anna', role: 'leader', groupId: 'g1', groupName: null, acknowledgedAt: 1_700_000_000 },
     ])
   })
 
