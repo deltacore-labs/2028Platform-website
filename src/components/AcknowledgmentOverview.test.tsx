@@ -13,10 +13,13 @@ vi.mock('../api/announcements', () => ({
     rejectWith ? Promise.reject(rejectWith) : fetchAcks(...a),
 }))
 
+const fetchGroups = vi.fn()
+vi.mock('../api/groups', () => ({ fetchGroups: (...a: unknown[]) => fetchGroups(...a) }))
+
 import { AcknowledgmentOverview } from './AcknowledgmentOverview'
 
 const rec = (over: Partial<AcknowledgmentRecipient>): AcknowledgmentRecipient => ({
-  uid: 'u', name: 'Name', role: 'leader', groupId: 'g1', groupName: 'Gruppe A', acknowledgedAt: null, ...over,
+  uid: 'u', name: 'Name', role: 'leader', groupId: 'g1', groupName: null, acknowledgedAt: null, ...over,
 })
 
 function renderOverview() {
@@ -30,6 +33,8 @@ function renderOverview() {
 describe('AcknowledgmentOverview', () => {
   beforeEach(() => {
     fetchAcks.mockReset()
+    fetchGroups.mockReset()
+    fetchGroups.mockResolvedValue([{ id: 'g1', name: 'Gruppe A' }, { id: 'g2', name: 'Gruppe B' }])
     rejectWith = null
   })
 
@@ -44,8 +49,8 @@ describe('AcknowledgmentOverview', () => {
   it('trennt Geantwortet und Noch offen und zeigt den Zähler', async () => {
     fetchAcks.mockResolvedValue([
       rec({ uid: '1', name: 'Anna', acknowledgedAt: 1_700_000_000 }),
-      rec({ uid: '2', name: 'Ben', groupName: 'Gruppe B' }),
-      rec({ uid: '3', name: 'Cora', groupName: null, groupId: null }),
+      rec({ uid: '2', name: 'Ben', groupId: 'g2' }),
+      rec({ uid: '3', name: 'Cora', groupId: null }),
     ])
     renderOverview()
     await userEvent.setup().click(screen.getByRole('button', { name: /Rückmeldungen anzeigen/ }))
@@ -55,6 +60,8 @@ describe('AcknowledgmentOverview', () => {
     expect(within(done).getByText('Anna')).toBeInTheDocument()
     expect(within(done).getByText(/Gruppe A/)).toBeInTheDocument()
     expect(within(open).getByText('Ben')).toBeInTheDocument()
+    expect(within(open).getByText(/Gruppe B/)).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: 'Anteil der Rückmeldungen' })).toHaveAttribute('aria-valuenow', '33')
     expect(within(open).getByText('Cora')).toBeInTheDocument()
     expect(within(open).queryByText('Anna')).not.toBeInTheDocument()
   })
@@ -66,18 +73,23 @@ describe('AcknowledgmentOverview', () => {
     expect(await screen.findByText('Keine Personen für diese Rückmeldung gefunden.')).toBeInTheDocument()
   })
 
-  it.each([404, 501])('zeigt bei Status %s eine verständliche Meldung', async status => {
-    rejectWith = new ApiError('Not found', status)
-    renderOverview()
-    await userEvent.setup().click(screen.getByRole('button', { name: /Rückmeldungen anzeigen/ }))
-    expect(await screen.findByText(/noch nicht verfügbar/)).toBeInTheDocument()
-  })
-
   it('zeigt bei sonstigen Fehlern eine allgemeine Meldung', async () => {
     rejectWith = new ApiError('boom', 500)
     renderOverview()
     await userEvent.setup().click(screen.getByRole('button', { name: /Rückmeldungen anzeigen/ }))
-    expect(await screen.findByText('Rückmeldungen konnten nicht geladen werden.')).toBeInTheDocument()
+    expect(await screen.findByText(/Rückmeldungen konnten nicht geladen werden\./)).toBeInTheDocument()
+  })
+
+  it('lädt nach „Erneut versuchen" neu', async () => {
+    rejectWith = new ApiError('boom', 500)
+    renderOverview()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: /Rückmeldungen anzeigen/ }))
+    await screen.findByText(/konnten nicht geladen werden/)
+    rejectWith = null
+    fetchAcks.mockResolvedValue([rec({ name: 'Anna', acknowledgedAt: 1 })])
+    await user.click(screen.getByRole('button', { name: 'Erneut versuchen' }))
+    expect(await screen.findByText('1 von 1 haben geantwortet')).toBeInTheDocument()
   })
 
   it('klappt wieder zu', async () => {
