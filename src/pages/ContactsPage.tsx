@@ -226,12 +226,19 @@ export function ContactsPage() {
               id="contact-diocese"
               value={form.dioceseId}
               onChange={e => setForm({ ...form, dioceseId: e.target.value })}
-              disabled={!isAdmin}
+              // Das Backend übernimmt das Bistum beim Bearbeiten nicht (PUT ignoriert dioceseId).
+              disabled={!isAdmin || editingId !== null}
+              aria-describedby={editingId ? 'contact-diocese-hint' : undefined}
               className={`${fieldClass} disabled:opacity-60`}
             >
               <option value="">{isAdmin ? 'Bistumsübergreifend' : 'Eigenes Bistum'}</option>
               {dioceses.map(diocese => <option key={diocese.id} value={diocese.id}>{diocese.name}</option>)}
             </select>
+            {editingId && (
+              <p id="contact-diocese-hint" className="mt-1 text-[12px] text-muted">
+                Bistum kann nach dem Anlegen nicht geändert werden.
+              </p>
+            )}
           </div>
         </div>
 
@@ -252,8 +259,13 @@ export function ContactsPage() {
           </div>
         </div>
 
-        <fieldset className="mt-4">
+        {/* Angeheftete Kontakte sehen alle; Tags werden dann ignoriert. Die gespeicherten
+            tagIds bleiben unverändert (die Auswahl ist nur gesperrt). */}
+        <fieldset className="mt-4 disabled:opacity-60" disabled={form.pinned}>
           <legend className={labelClass}>Tags</legend>
+          {form.pinned && (
+            <p className="mb-2 text-[12px] text-muted">Angeheftet = für alle sichtbar, Tags werden ignoriert.</p>
+          )}
           {allTags.length === 0 ? (
             <p className="text-[13px] text-muted">Noch keine Tags vorhanden.</p>
           ) : (
