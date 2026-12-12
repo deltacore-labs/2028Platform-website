@@ -27,12 +27,12 @@ import { ContactsPage } from './ContactsPage'
 import { ContactsUnavailableError } from '../api/contacts'
 
 const maria: Contact = {
-  id: 'c1', name: 'Maria Muster', category: 'group_leader', email: 'maria@example.org', phone: '+49 170 1234567',
-  note: null, groupId: 'g1', dioceseId: 'koeln', visibleToRoles: ['leader', 'miniteam', 'admin'],
+  id: 'c1', name: 'Maria Muster', email: 'maria@example.org', phone: '+49 170 1234567',
+  role: null, groupId: 'g1', dioceseId: 'koeln', pinned: false, hidden: false, sortOrder: 0, tagIds: [],
 }
 const sammelstelle: Contact = {
-  id: 'c2', name: 'Sammelstelle Petersplatz', category: 'sink', email: null, phone: '+39 06 123456',
-  note: '8–20 Uhr', groupId: null, dioceseId: null, visibleToRoles: ['miniteam', 'admin'],
+  id: 'c2', name: 'Sammelstelle Petersplatz', email: null, phone: '+39 06 123456',
+  role: '8–20 Uhr', groupId: null, dioceseId: null, pinned: false, hidden: false, sortOrder: 0, tagIds: [],
 }
 
 function renderPage(role: UserRole = 'admin', extra: Record<string, unknown> = {}) {
@@ -63,7 +63,7 @@ describe('ContactsPage', () => {
     const user = userEvent.setup()
     renderPage()
     await screen.findByText('Maria Muster')
-    await user.selectOptions(screen.getByLabelText('Kategorie filtern'), 'sink')
+    await user.selectOptions(screen.getByLabelText('Kategorie filtern'), 'other')
     expect(screen.queryByText('Maria Muster')).not.toBeInTheDocument()
     expect(screen.getByText('Sammelstelle Petersplatz')).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText('Kategorie filtern'), 'all')
@@ -84,22 +84,21 @@ describe('ContactsPage', () => {
     await user.type(screen.getByLabelText('E-Mail'), 'paul@example.org')
     await user.type(screen.getByLabelText('Telefon'), '+49 171 5551234')
     await user.selectOptions(screen.getByLabelText('Gruppe'), 'g1')
-    await user.click(screen.getByLabelText('Teilnehmer/innen'))
-    await user.click(screen.getByLabelText('Malteser'))
     await user.click(submit)
 
     await waitFor(() => expect(createContact).toHaveBeenCalledTimes(1))
     expect(createContact).toHaveBeenCalledWith({
       name: 'Paul Beispiel',
-      category: 'group_leader',
       email: 'paul@example.org',
       phone: '+49 171 5551234',
-      note: null,
+      role: null,
       groupId: 'g1',
       dioceseId: null,
-      visibleToRoles: expect.arrayContaining(['miniteam', 'admin', 'leader', 'participant']),
+      pinned: false,
+      hidden: false,
+      sortOrder: 0,
+      tagIds: [],
     })
-    expect(createContact.mock.calls[0][0].visibleToRoles).not.toContain('malteser')
     // Formular wird nach dem Speichern zurückgesetzt, Liste neu geladen
     await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue(''))
     expect(fetchContacts).toHaveBeenCalledTimes(2)
@@ -116,7 +115,7 @@ describe('ContactsPage', () => {
     await user.type(screen.getByLabelText('Telefon'), '112 112')
     await user.click(screen.getByRole('button', { name: 'Kontakt anlegen' }))
     await waitFor(() => expect(createContact).toHaveBeenCalled())
-    expect(createContact.mock.calls[0][0]).toMatchObject({ category: 'sink', groupId: null, email: null, phone: '112 112' })
+    expect(createContact.mock.calls[0][0]).toMatchObject({ groupId: null, email: null, phone: '112 112' })
   })
 
   it('validiert: weder E-Mail noch Telefon, ungültige E-Mail / Telefonnummer', async () => {
@@ -144,7 +143,6 @@ describe('ContactsPage', () => {
     expect(screen.getByLabelText('Name')).toHaveValue('Maria Muster')
     expect(screen.getByLabelText('E-Mail')).toHaveValue('maria@example.org')
     expect(screen.getByLabelText('Gruppe')).toHaveValue('g1')
-    expect(screen.getByLabelText('Gruppenleitung')).toBeChecked()
     await user.clear(screen.getByLabelText('Telefon'))
     await user.type(screen.getByLabelText('Telefon'), '+49 170 7654321')
     await user.click(screen.getByRole('button', { name: 'Speichern' }))

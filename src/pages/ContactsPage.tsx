@@ -12,7 +12,11 @@ import {
 import { fetchDioceses } from '../api/dioceses'
 import { fetchGroups } from '../api/groups'
 import { useAuth } from '../context/AuthContext'
-import type { Contact, ContactCategory, UserRole } from '../types'
+import type { Contact, UserRole } from '../types'
+
+// TEMP (Task B1): Kategorie wird im Backend-Modell nicht mehr geführt; sie ist hier nur noch UI-Zustand
+// und wird in Task B2 (Seiten-Umbau) zusammen mit Funktion/Anheften/Tags ersetzt.
+type ContactCategory = 'group_leader' | 'sink' | 'emergency' | 'other'
 
 const CATEGORY_LABELS: Record<ContactCategory, string> = {
   group_leader: 'Gruppenverantwortliche/r',
@@ -27,8 +31,6 @@ const SELECTABLE_ROLES: { role: UserRole; label: string }[] = [
   { role: 'malteser', label: 'Malteser' },
   { role: 'participant', label: 'Teilnehmer/innen' },
 ]
-/** Miniteam und Administration verwalten die Liste und sehen daher immer alle Kontakte. */
-const ALWAYS_VISIBLE: UserRole[] = ['miniteam', 'admin']
 
 type FormState = {
   name: string
@@ -64,26 +66,29 @@ function validateContactForm(form: FormState): string | null {
 function toInput(form: FormState): ContactInput {
   return {
     name: form.name.trim(),
-    category: form.category,
     email: form.email.trim() || null,
     phone: form.phone.trim() || null,
-    note: form.note.trim() || null,
+    role: form.note.trim() || null,
     groupId: form.category === 'group_leader' ? form.groupId || null : null,
     dioceseId: form.dioceseId || null,
-    visibleToRoles: [...new Set<UserRole>([...ALWAYS_VISIBLE, ...form.roles])],
+    // TEMP (B1): neue Felder noch ohne UI, bis Task B2.
+    pinned: false,
+    hidden: false,
+    sortOrder: 0,
+    tagIds: [],
   }
 }
 
 function fromContact(contact: Contact): FormState {
   return {
     name: contact.name,
-    category: contact.category,
+    category: contact.groupId ? 'group_leader' : 'other',
     email: contact.email ?? '',
     phone: contact.phone ?? '',
-    note: contact.note ?? '',
+    note: contact.role ?? '',
     groupId: contact.groupId ?? '',
     dioceseId: contact.dioceseId ?? '',
-    roles: contact.visibleToRoles.filter(role => !ALWAYS_VISIBLE.includes(role)),
+    roles: [],
   }
 }
 
@@ -133,8 +138,8 @@ export function ContactsPage() {
 
   const query = search.trim().toLowerCase()
   const filtered = contacts.filter(contact =>
-    (categoryFilter === 'all' || contact.category === categoryFilter)
-    && (!query || [contact.name, contact.email, contact.phone, contact.note, groupName(contact.groupId)]
+    (categoryFilter === 'all' || (contact.groupId ? 'group_leader' : 'other') === categoryFilter)
+    && (!query || [contact.name, contact.email, contact.phone, contact.role, groupName(contact.groupId)]
       .some(value => value?.toLowerCase().includes(query))),
   )
 
@@ -332,7 +337,7 @@ export function ContactsPage() {
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-ink text-[15px] font-medium">{contact.name}</span>
-                          <span className="text-[12px] text-muted bg-canvas px-2 py-0.5 rounded-pill">{CATEGORY_LABELS[contact.category] ?? contact.category}</span>
+                          <span className="text-[12px] text-muted bg-canvas px-2 py-0.5 rounded-pill">{CATEGORY_LABELS[contact.groupId ? 'group_leader' : 'other']}</span>
                         </div>
                         <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[13px]">
                           {contact.email && <a href={`mailto:${contact.email}`} className="text-body hover:text-ink underline-offset-2 hover:underline">{contact.email}</a>}
@@ -342,7 +347,7 @@ export function ContactsPage() {
                           {[
                             groupName(contact.groupId) && `Gruppe: ${groupName(contact.groupId)}`,
                             dioceseName(contact.dioceseId) ?? (contact.dioceseId ? undefined : 'Bistumsübergreifend'),
-                            contact.note,
+                            contact.role,
                           ].filter(Boolean).join(' · ')}
                         </p>
                       </div>

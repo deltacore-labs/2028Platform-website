@@ -1,18 +1,16 @@
 import { apiClient, ApiError } from '../lib/api'
-import type { Contact, ContactCategory, UserRole } from '../types'
+import type { Contact } from '../types'
 
 /**
- * Backend-Vertrag der Kontaktverwaltung (Stand: Backend noch ohne eigenes Kontaktmodell).
- * Alle Annahmen über das Backend stehen ausschließlich in dieser Datei:
+ * Backend-Vertrag der Kontaktverwaltung (Worker: routes/contacts.ts):
  *
- *   GET    /v1/contacts       -> Contact[]            (Miniteam: nur eigenes Bistum, Admin: alle)
- *   POST   /v1/contacts       -> Contact              (Body: ContactInput)
- *   PUT    /v1/contacts/:id   -> Contact              (Body: ContactInput)
- *   DELETE /v1/contacts/:id   -> 204/200
+ *   GET    /v1/contacts?includeHidden=1 -> { contacts: Contact[] }  (inkl. ausgeblendeter)
+ *   POST   /v1/contacts                 -> 201 { contact }          (Body: ContactInput)
+ *   PUT    /v1/contacts/:id             -> { success: true }        (Body: ContactInput)
+ *   DELETE /v1/contacts/:id             -> { success: true }
  *
- * Schreibzugriff: miniteam (eigenes Bistum) und admin. Kontakte referenzieren kein Benutzerkonto.
- * Die Rollen-Sichtbarkeit (`visibleToRoles`) wird vom Backend für Lese-Endpunkte der App
- * (z. B. GET /v1/emergency/contacts bzw. ein künftiger App-Endpunkt) durchgesetzt.
+ * Schreibzugriff: miniteam (eigenes Bistum) und admin; `pinned` und `dioceseId` (POST) nur admin.
+ * Kontakte referenzieren kein Benutzerkonto.
  */
 
 export type ContactInput = Omit<Contact, 'id'>
@@ -50,31 +48,39 @@ export const isContactsBackendUnavailable = (error: unknown): boolean => error i
 export const contactErrorMessage = (error: unknown): string =>
   error instanceof Error && error.message ? error.message : 'Unbekannter Fehler'
 
-type RawContact = Partial<Contact> & { id: string; name: string; category: ContactCategory }
+type RawContact = Partial<Contact> & { id: string; name: string }
 
 const normalize = (raw: RawContact): Contact => ({
   id: raw.id,
   name: raw.name,
-  category: raw.category,
   email: raw.email ?? null,
   phone: raw.phone ?? null,
-  note: raw.note ?? null,
+  role: raw.role ?? null,
   groupId: raw.groupId ?? null,
   dioceseId: raw.dioceseId ?? null,
-  visibleToRoles: (raw.visibleToRoles ?? []) as UserRole[],
+  pinned: !!raw.pinned,
+  hidden: !!raw.hidden,
+  sortOrder: raw.sortOrder ?? 0,
+  tagIds: raw.tagIds ?? [],
 })
 
+/** Angeheftete zuerst, danach nach Reihenfolge und Name. */
+const byDisplayOrder = (a: Contact, b: Contact) =>
+  Number(b.pinned) - Number(a.pinned)
+  || a.sortOrder - b.sortOrder
+  || a.name.localeCompare(b.name, 'de')
+
 export const fetchContacts = async (): Promise<Contact[]> => {
-  const { data } = await guarded(apiClient.get<RawContact[] | { contacts: RawContact[] | null }>('/v1/contacts'))
-  const list = Array.isArray(data) ? data : data?.contacts ?? []
-  return list.map(normalize).sort((a, b) => a.name.localeCompare(b.name, 'de'))
+  const { data } = await guarded(apiClient.get<{ contacts: RawContact[] | null }>('/v1/contacts?includeHidden=1'))
+  return (data?.contacts ?? []).map(normalize).sort(byDisplayOrder)
 }
 
 export const createContact = (input: ContactInput) =>
-  guarded(apiClient.post<Contact>('/v1/contacts', input)).then(r => r.data)
+  guarded(apiClient.post<{ contact: RawContact }>('/v1/contacts', input)).then(r => normalize(r.data.contact))
 
-export const updateContact = (id: string, input: ContactInput) =>
-  guarded(apiClient.put<Contact>(`/v1/contacts/${id}`, input), { itemRequest: true }).then(r => r.data)
+/** PUT liefert nur `{ success: true }`; das Ergebnis ist die Eingabe samt id. */
+export const updateContact = (id: string, input: ContactInput): Promise<Contact> =>
+  guarded(apiClient.put<{ success: boolean }>(`/v1/contacts/${id}`, input), { itemRequest: true }).then(() => ({ id, ...input }))
 
 export const deleteContact = (id: string) =>
   guarded(apiClient.delete(`/v1/contacts/${id}`), { itemRequest: true }).then(() => undefined)
