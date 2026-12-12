@@ -242,7 +242,7 @@ describe('ContactsPage', () => {
     expect(updateContact).toHaveBeenCalledWith('c1', expect.objectContaining({ phone: '+49 170 7654321', email: 'maria@example.org', groupId: 'g1' }))
   })
 
-  it('Bearbeiten sendet pinned, hidden, sortOrder und tagIds unverändert zurück (Miniteam ohne Pin-Recht)', async () => {
+  it('Bearbeiten sendet pinned, hidden und sortOrder unverändert zurück, lässt unveränderte tagIds aber weg (Miniteam ohne Pin-Recht)', async () => {
     const user = userEvent.setup()
     const pinnedContact: Contact = { ...maria, pinned: true, hidden: true, sortOrder: 7, tagIds: ['t1', 't2'], role: 'Leitung' }
     fetchContacts.mockResolvedValue([pinnedContact])
@@ -265,8 +265,46 @@ describe('ContactsPage', () => {
       pinned: true,
       hidden: true,
       sortOrder: 7,
-      tagIds: ['t1', 't2'],
     })
+    expect(updateContact.mock.calls[0][1]).not.toHaveProperty('tagIds')
+  })
+
+  it('Bearbeiten sendet geänderte Tags als neue Liste', async () => {
+    const user = userEvent.setup()
+    fetchContacts.mockResolvedValue([{ ...maria, tagIds: ['t1'] }])
+    updateContact.mockResolvedValue(maria)
+    renderPage('miniteam', { dioceseId: 'koeln' })
+    await user.click(await screen.findByRole('button', { name: 'Maria Muster bearbeiten' }))
+    await user.click(await screen.findByRole('button', { name: 'Anlaufstelle' }))
+    await user.click(screen.getByRole('button', { name: 'Speichern' }))
+    await waitFor(() => expect(updateContact).toHaveBeenCalledTimes(1))
+    expect(updateContact.mock.calls[0][1]).toMatchObject({ tagIds: ['t1', 't2'] })
+  })
+
+  it('Bearbeiten: Reihenfolge der Tags ist egal, nicht auswählbare Tags blockieren nichts', async () => {
+    const user = userEvent.setup()
+    fetchContacts.mockResolvedValue([{ ...maria, tagIds: ['t2', 'fremd', 't1'] }])
+    updateContact.mockResolvedValue(maria)
+    renderPage('miniteam', { dioceseId: 'koeln' })
+    await user.click(await screen.findByRole('button', { name: 'Maria Muster bearbeiten' }))
+    await user.click(await screen.findByRole('button', { name: 'Notfall' }))
+    await user.click(screen.getByRole('button', { name: 'Notfall' }))
+    await user.click(screen.getByRole('button', { name: 'Speichern' }))
+    await waitFor(() => expect(updateContact).toHaveBeenCalledTimes(1))
+    expect(updateContact.mock.calls[0][1]).not.toHaveProperty('tagIds')
+  })
+
+  it('Bearbeiten: Abwählen aller Tags sendet eine leere Liste', async () => {
+    const user = userEvent.setup()
+    fetchContacts.mockResolvedValue([{ ...maria, tagIds: ['t1', 't2'] }])
+    updateContact.mockResolvedValue(maria)
+    renderPage('miniteam', { dioceseId: 'koeln' })
+    await user.click(await screen.findByRole('button', { name: 'Maria Muster bearbeiten' }))
+    await user.click(await screen.findByRole('button', { name: 'Notfall' }))
+    await user.click(screen.getByRole('button', { name: 'Anlaufstelle' }))
+    await user.click(screen.getByRole('button', { name: 'Speichern' }))
+    await waitFor(() => expect(updateContact).toHaveBeenCalledTimes(1))
+    expect(updateContact.mock.calls[0][1]).toHaveProperty('tagIds', [])
   })
 
   it('begrenzt die Auswahl auf höchstens 20 Tags', async () => {

@@ -8,6 +8,7 @@ import {
   isContactsBackendUnavailable,
   updateContact,
   type ContactInput,
+  type ContactUpdateInput,
 } from '../api/contacts'
 import { fetchDioceses } from '../api/dioceses'
 import { fetchGroups } from '../api/groups'
@@ -73,6 +74,14 @@ function toInput(form: FormState): ContactInput {
   }
 }
 
+const sameTagSet = (a: string[], b: string[]) => a.length === b.length && a.every(id => b.includes(id))
+
+/** Unveränderte Tags werden nicht erneut gesendet: das Backend behält sie, und nicht auswählbare Tags blockieren das Speichern nicht. */
+function toUpdateInput(form: FormState, originalTagIds: string[]): ContactUpdateInput {
+  const { tagIds, ...rest } = toInput(form)
+  return sameTagSet(tagIds, originalTagIds) ? rest : { ...rest, tagIds }
+}
+
 function fromContact(contact: Contact): FormState {
   return {
     name: contact.name,
@@ -101,6 +110,7 @@ export function ContactsPage() {
   const formRef = useRef<HTMLDivElement>(null)
   const [form, setForm] = useState<FormState>(emptyForm(ownDiocese))
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [originalTagIds, setOriginalTagIds] = useState<string[]>([])
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
 
@@ -114,7 +124,7 @@ export function ContactsPage() {
   const resetForm = () => { setForm(emptyForm(ownDiocese)); setEditingId(null) }
 
   const saveMutation = useMutation({
-    mutationFn: () => editingId ? updateContact(editingId, toInput(form)) : createContact(toInput(form)),
+    mutationFn: () => editingId ? updateContact(editingId, toUpdateInput(form, originalTagIds)) : createContact(toInput(form)),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['contacts'] })
       resetForm()
@@ -141,6 +151,7 @@ export function ContactsPage() {
 
   function startEdit(contact: Contact) {
     setEditingId(contact.id)
+    setOriginalTagIds(contact.tagIds)
     setForm(fromContact(contact))
     setConfirmDeleteId(null)
     saveMutation.reset()

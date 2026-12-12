@@ -15,6 +15,9 @@ import type { Contact } from '../types'
 
 export type ContactInput = Omit<Contact, 'id'>
 
+/** Beim Ändern bleiben die Tags unverändert, wenn `tagIds` fehlt; `[]` entfernt sie. */
+export type ContactUpdateInput = Omit<ContactInput, 'tagIds'> & { tagIds?: string[] }
+
 const UNAVAILABLE_MESSAGE = 'Backend-Endpunkt noch nicht verfügbar: /v1/contacts wird vom Server noch nicht bereitgestellt.'
 
 /** Markiert Fehler, die bedeuten, dass der Kontakte-Endpunkt im Backend (noch) fehlt. */
@@ -78,8 +81,8 @@ export const fetchContacts = async (): Promise<Contact[]> => {
 export const createContact = (input: ContactInput) =>
   guarded(apiClient.post<{ contact: RawContact }>('/v1/contacts', input)).then(r => normalize(r.data.contact))
 
-/** PUT liefert nur `{ success: true }`; das Ergebnis ist die Eingabe samt id. */
-export const updateContact = (id: string, input: ContactInput): Promise<Contact> =>
+/** PUT liefert nur `{ success: true }`; das Ergebnis ist die Eingabe samt id (ohne `tagIds`, wenn nicht gesendet). */
+export const updateContact = (id: string, input: ContactUpdateInput): Promise<ContactUpdateInput & { id: string }> =>
   guarded(apiClient.put<{ success: boolean }>(`/v1/contacts/${id}`, input), { itemRequest: true }).then(() => ({ id, ...input }))
 
 export const deleteContact = (id: string) =>
