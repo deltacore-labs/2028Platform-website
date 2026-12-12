@@ -104,7 +104,8 @@ export function ContactsPage() {
   const queryClient = useQueryClient()
   const { appUser } = useAuth()
   const isAdmin = appUser?.role === 'admin'
-  // Miniteam verwaltet nur Kontakte des eigenen Bistums (im Backend erzwungen).
+  // Es gibt keine Bistums-Auswahl im Formular: Wer was sieht, steuern die Tags.
+  // Admin legt bistumsübergreifende Kontakte an, Miniteam Kontakte des eigenen Bistums (im Backend erzwungen).
   const ownDiocese = isAdmin ? '' : appUser?.dioceseId ?? ''
 
   const formRef = useRef<HTMLDivElement>(null)
@@ -219,26 +220,6 @@ export function ContactsPage() {
               <option value="">Keine Gruppe</option>
               {groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
             </select>
-          </div>
-          <div>
-            <label htmlFor="contact-diocese" className={labelClass}>Bistum</label>
-            <select
-              id="contact-diocese"
-              value={form.dioceseId}
-              onChange={e => setForm({ ...form, dioceseId: e.target.value })}
-              // Das Backend übernimmt das Bistum beim Bearbeiten nicht (PUT ignoriert dioceseId).
-              disabled={!isAdmin || editingId !== null}
-              aria-describedby={editingId ? 'contact-diocese-hint' : undefined}
-              className={`${fieldClass} disabled:opacity-60`}
-            >
-              <option value="">{isAdmin ? 'Bistumsübergreifend' : 'Eigenes Bistum'}</option>
-              {dioceses.map(diocese => <option key={diocese.id} value={diocese.id}>{diocese.name}</option>)}
-            </select>
-            {editingId && (
-              <p id="contact-diocese-hint" className="mt-1 text-[12px] text-muted">
-                Bistum kann nach dem Anlegen nicht geändert werden.
-              </p>
-            )}
           </div>
         </div>
 

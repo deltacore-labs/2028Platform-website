@@ -363,17 +363,10 @@ describe('ContactsPage', () => {
     expect(within(alert).getByText('Forbidden')).toBeInTheDocument()
   })
 
-  it('Miniteam: Bistum ist auf das eigene Bistum festgelegt, Admin wählt frei', async () => {
-    renderPage('miniteam', { dioceseId: 'koeln' })
-    await screen.findByText('Maria Muster')
-    expect(screen.getByLabelText('Bistum')).toBeDisabled()
-    expect(screen.getByLabelText('Bistum')).toHaveValue('koeln')
-  })
-
-  it('Admin kann das Bistum wählen', async () => {
+  it('hat keine Bistums-Auswahl im Formular (Sichtbarkeit steuern die Tags)', async () => {
     renderPage('admin')
     await screen.findByText('Maria Muster')
-    expect(screen.getByLabelText('Bistum')).toBeEnabled()
+    expect(screen.queryByLabelText('Bistum')).not.toBeInTheDocument()
   })
 
   it('Angeheftet sperrt die Tag-Auswahl mit Hinweis, behält die Tags aber', async () => {
@@ -404,19 +397,5 @@ describe('ContactsPage', () => {
     await waitFor(() => expect(updateContact).toHaveBeenCalledTimes(1))
     expect(updateContact.mock.calls[0][1]).not.toHaveProperty('tagIds')
     expect(updateContact.mock.calls[0][1]).toMatchObject({ pinned: true })
-  })
-
-  it('Bistum ist beim Bearbeiten gesperrt (mit Hinweis), beim Anlegen frei wählbar', async () => {
-    const user = userEvent.setup()
-    renderPage('admin')
-    await screen.findByText('Maria Muster')
-    expect(screen.getByLabelText('Bistum')).toBeEnabled()
-    expect(screen.queryByText('Bistum kann nach dem Anlegen nicht geändert werden.')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Maria Muster bearbeiten' }))
-    expect(screen.getByLabelText('Bistum')).toBeDisabled()
-    expect(screen.getByLabelText('Bistum')).toHaveValue('koeln')
-    expect(screen.getByText('Bistum kann nach dem Anlegen nicht geändert werden.')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Abbrechen' }))
-    expect(screen.getByLabelText('Bistum')).toBeEnabled()
   })
 })
