@@ -154,25 +154,22 @@ export interface Diocese {
   theme?: { theme: 'sap' | 'uber' | 'gamma' | 'paypal' | 'mydealz'; accent: string | null } | null
 }
 
-/** Kategorie eines Kontakts (eigenes Kontaktmodell, unabhängig von Benutzerkonten). */
-export type ContactCategory = 'group_leader' | 'sink' | 'emergency' | 'other'
-
-/**
- * Kontakt der Kontaktliste. Bewusst KEIN Verweis auf ein Benutzerkonto (uid):
- * Kontakte werden unabhängig von der Benutzerverwaltung geführt.
- */
+/** Kontakt der Kontaktliste (eigenes Kontaktmodell, unabhängig von Benutzerkonten). */
 export interface Contact {
   id: string
   name: string
-  category: ContactCategory
   email: string | null
   phone: string | null
-  /** Freitext, z. B. Funktion oder Erreichbarkeit ("Sammelstelle Petersplatz, 8–20 Uhr"). */
-  note: string | null
+  /** Funktion als Freitext, z. B. "Sammelstelle Petersplatz". */
+  role: string | null
   groupId: string | null
   dioceseId: string | null
-  /** Rollen, denen der Kontakt in der App angezeigt wird (Miniteam/Admin sehen immer alle). */
-  visibleToRoles: UserRole[]
+  /** Angeheftet: wird in der App oben angezeigt. */
+  pinned: boolean
+  /** Ausgeblendet: in der App nicht sichtbar. */
+  hidden: boolean
+  sortOrder: number
+  tagIds: string[]
 }
 
 export interface AuditLogEntry {
