@@ -89,6 +89,13 @@ describe('apiClient', () => {
       expect((err as { response?: { status: number } }).response?.status).toBe(401)
     })
 
+    it('behält den Antwort-Body am Fehler (z. B. distance_meters beim Quiz-Freischalten)', async () => {
+      const client = await loadClient('https://api.example.test')
+      const body = { error: 'Zu weit entfernt', distance_meters: 312, radius_meters: 75 }
+      const err = await client.post('/v1/quiz/stations/s/unlock', {}, { adapter: failingAdapter(403, body) }).catch((e: unknown) => e)
+      expect((err as { data?: unknown }).data).toEqual(body)
+    })
+
     it('401 ohne Body: fällt auf die Axios-Meldung zurück', async () => {
       const client = await loadClient('https://api.example.test')
       await expect(client.get('/x', { adapter: failingAdapter(401, undefined) }))

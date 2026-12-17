@@ -21,6 +21,8 @@ const OverviewPage = lazy(() => import('./pages/OverviewPage').then(m => ({ defa
 const LegalPage = lazy(() => import('./pages/LegalPage').then(m => ({ default: m.LegalPage })))
 const MatrixRoomsPage = lazy(() => import('./pages/MatrixRoomsPage').then(m => ({ default: m.MatrixRoomsPage })))
 const AppearancePage = lazy(() => import('./pages/AppearancePage').then(m => ({ default: m.AppearancePage })))
+const QuizAdminPage = lazy(() => import('./pages/QuizAdminPage').then(m => ({ default: m.QuizAdminPage })))
+const QuizPlayPage = lazy(() => import('./pages/QuizPlayPage').then(m => ({ default: m.QuizPlayPage })))
 const AuditLogPage = lazy(() => import('./pages/AuditLogPage').then(m => ({ default: m.AuditLogPage })))
 
 function AdminIndexRedirect() {
@@ -129,6 +131,16 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route
+                path="quiz-tour"
+                element={
+                  <ProtectedRoute requiredRole="miniteam">
+                    <QuizAdminPage />
+                  </ProtectedRoute>
+                }
+              />
+              {/* Testen/Spielen der Quiz-Tour im Browser – für alle angemeldeten Personen. */}
+              <Route path="quiz-spielen" element={<QuizPlayPage />} />
               <Route
                 path="activity"
                 element={
