@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext'
 import { EmergencyAlert } from './EmergencyAlert'
 import { ForcePasswordChange } from './ForcePasswordChange'
 
-type IconName = 'overview' | 'emergency' | 'announcements' | 'events' | 'locations' | 'users' | 'groups' | 'tags' | 'contacts' | 'matrix' | 'activity' | 'appearance'
+type IconName = 'overview' | 'emergency' | 'announcements' | 'events' | 'locations' | 'users' | 'groups' | 'tags' | 'contacts' | 'matrix' | 'activity' | 'appearance' | 'quiz' | 'play'
 
 const navSections = [
   {
@@ -23,6 +23,13 @@ const navSections = [
     items: [
       { to: '/admin/announcements', label: 'Ankündigungen', icon: 'announcements', roles: ['miniteam', 'leader', 'admin'] },
       { to: '/admin/events', label: 'Veranstaltungen', icon: 'events', roles: ['miniteam', 'leader', 'admin'] },
+    ],
+  },
+  {
+    label: 'Quiz',
+    items: [
+      { to: '/admin/quiz-tour', label: 'Quiz-Tour', icon: 'quiz', roles: ['miniteam', 'admin'] },
+      { to: '/admin/quiz-spielen', label: 'Quiz spielen', icon: 'play', roles: ['participant', 'leader', 'miniteam', 'malteser', 'admin'] },
     ],
   },
   {
@@ -123,6 +130,19 @@ function Icon({ name, className = 'h-[18px] w-[18px]' }: { name: IconName; class
         <circle cx="7.5" cy="11" r="1" />
         <circle cx="10" cy="7" r="1" />
         <circle cx="15" cy="7" r="1" />
+      </>
+    ),
+    quiz: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6" />
+        <path d="M12 17.5h.01" />
+      </>
+    ),
+    play: (
+      <>
+        <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+        <path d="m10.5 7.5 4 2.5-4 2.5v-5Z" />
       </>
     ),
     activity: (
