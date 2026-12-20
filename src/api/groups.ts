@@ -1,5 +1,6 @@
 import { apiClient } from '../lib/api'
 import { isInviteCode } from '../lib/inviteCode'
+import { isParentCode } from '../lib/parentCode'
 import type { Group, GroupMember } from '../types'
 
 export const fetchGroups = () =>
@@ -60,3 +61,32 @@ export const rotateGroupInviteCode = (groupId: string) =>
   apiClient
     .post<{ invite_code: string }>(`/v1/groups/${groupId}/invite-code`)
     .then(r => parseInviteCode(r.data.invite_code) ?? failInvalidCode())
+
+// Elterncode: genau 8 Ziffern oder null (für die Gruppe wurde noch keiner erzeugt).
+function parseParentCode(code: string | null | undefined): string | null {
+  if (code == null) return null
+  if (!isParentCode(code)) throw new Error('Ungültiger Elterncode vom Server.')
+  return code
+}
+function failInvalidParentCode(): never {
+  throw new Error('Ungültiger Elterncode vom Server.')
+}
+
+// Codes nie loggen und nicht in URLs/Analytics schreiben.
+export const fetchGroupParentCode = (groupId: string) =>
+  apiClient
+    .get<{ parent_code: string | null }>(`/v1/groups/${groupId}/parent-code`)
+    .then(r => parseParentCode(r.data.parent_code))
+
+// Erzeugt oder erneuert den Code; der bisherige Code ist danach ungültig,
+// bereits verknüpfte Eltern bleiben verknüpft.
+export const rotateGroupParentCode = (groupId: string) =>
+  apiClient
+    .post<{ parent_code: string }>(`/v1/groups/${groupId}/parent-code`)
+    .then(r => parseParentCode(r.data.parent_code) ?? failInvalidParentCode())
+
+// Erzeugt den Code nur, wenn noch keiner existiert; überschreibt nie einen vorhandenen.
+export const createGroupParentCodeIfMissing = (groupId: string) =>
+  apiClient
+    .post<{ parent_code: string }>(`/v1/groups/${groupId}/parent-code`, null, { params: { ifMissing: 1 } })
+    .then(r => parseParentCode(r.data.parent_code) ?? failInvalidParentCode())

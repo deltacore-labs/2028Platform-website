@@ -12,6 +12,7 @@ import {
 import { useAuth } from '../context/AuthContext'
 import { fetchDioceses } from '../api/dioceses'
 import { GroupInviteCode, inviteCodeQueryKey } from '../components/GroupInviteCode'
+import { GroupParentCode } from '../components/GroupParentCode'
 import type { Group } from '../types'
 
 export function GroupsPage() {
@@ -302,6 +303,9 @@ export function GroupsPage() {
               <div className="border-t border-hairline px-5 py-4 space-y-5">
                 {/* Invite code */}
                 {canManageInviteCode && <GroupInviteCode groupId={g.id} groupName={g.name} />}
+
+                {/* Parent code */}
+                {canManageInviteCode && <GroupParentCode groupId={g.id} groupName={g.name} />}
 
                 {/* Members */}
                 <div>
