@@ -19,8 +19,8 @@ beforeEach(() => {
 
 describe('Elterncode API', () => {
   it('lädt den Code', async () => {
-    get.mockResolvedValue({ data: { parent_code: '12345678' } })
-    await expect(fetchGroupParentCode('g1')).resolves.toBe('12345678')
+    get.mockResolvedValue({ data: { parent_code: '123456' } })
+    await expect(fetchGroupParentCode('g1')).resolves.toBe('123456')
     expect(get).toHaveBeenCalledWith('/v1/groups/g1/parent-code')
   })
 
@@ -30,19 +30,19 @@ describe('Elterncode API', () => {
   })
 
   it('weist ungültige Codes vom Server ab', async () => {
-    get.mockResolvedValue({ data: { parent_code: '123456' } })
+    get.mockResolvedValue({ data: { parent_code: '12345678' } })
     await expect(fetchGroupParentCode('g1')).rejects.toThrow('Ungültiger Elterncode vom Server.')
   })
 
   it('erneuert ohne Parameter', async () => {
-    post.mockResolvedValue({ data: { parent_code: '87654321' } })
-    await expect(rotateGroupParentCode('g1')).resolves.toBe('87654321')
+    post.mockResolvedValue({ data: { parent_code: '654321' } })
+    await expect(rotateGroupParentCode('g1')).resolves.toBe('654321')
     expect(post).toHaveBeenCalledWith('/v1/groups/g1/parent-code')
   })
 
   it('erzeugt nur falls fehlend mit ifMissing=1', async () => {
-    post.mockResolvedValue({ data: { parent_code: '11223344' } })
-    await expect(createGroupParentCodeIfMissing('g1')).resolves.toBe('11223344')
+    post.mockResolvedValue({ data: { parent_code: '112233' } })
+    await expect(createGroupParentCodeIfMissing('g1')).resolves.toBe('112233')
     expect(post).toHaveBeenCalledWith('/v1/groups/g1/parent-code', null, { params: { ifMissing: 1 } })
   })
 
