@@ -9,6 +9,8 @@ export const COLOR_TOKENS = [
   'band', 'band-blue', 'band-lavender',
   'ink', 'ink-warm', 'ink-lead', 'ink-list', 'ink-nav', 'body', 'muted', 'muted-soft',
   'hairline', 'hairline-soft', 'hairline-strong',
+  // Schrift auf Flächen in `primary`/`primary-deep` (hell: weiß, dunkel: fast schwarz).
+  'on-primary',
 ] as const
 
 export type ColorToken = (typeof COLOR_TOKENS)[number]
@@ -64,6 +66,7 @@ const sapColors: ThemeColors = {
   hairline: '#dde1e5',
   'hairline-soft': '#eaecee',
   'hairline-strong': '#8396a8',
+  'on-primary': '#ffffff',
 }
 
 export const THEMES: Record<ThemeId, Theme> = {
@@ -257,23 +260,87 @@ export function isUsableAccent(hex: string): boolean {
 }
 
 /** Farben eines Designs, optional mit eigener Akzentfarbe (abgeleitet: dunkle Variante und Hintergrundton). */
-export function resolveColors(themeId: ThemeId, accent: string | null): ThemeColors {
+export function resolveColors(themeId: ThemeId, accent: string | null, scheme: ColorScheme = 'light'): ThemeColors {
   const colors = { ...THEMES[themeId].colors }
   if (accent && isUsableAccent(accent)) {
     colors.primary = accent.toLowerCase()
     colors['primary-deep'] = mix(accent, '#000000', 0.22)
     colors['band-blue'] = mix(accent, '#ffffff', 0.92)
   }
-  return colors
+  return scheme === 'dark' ? toDark(colors) : colors
+}
+
+// ───────────────────────── Dunkler Modus ─────────────────────────
+
+/** Aufgelöstes Farbschema, das tatsächlich gilt. */
+export type ColorScheme = 'light' | 'dark'
+/** Wahl der Person: dem Gerät folgen oder fest hell/dunkel. */
+export type ColorSchemePreference = 'system' | ColorScheme
+
+// Neutrale dunkle Flächen und Schrift, für alle Designs gleich. Nur der Akzent (und was daraus
+// abgeleitet wird) bleibt je Design/Bistum eigen. Kontraste prüft themes.test.ts.
+const DARK_NEUTRALS: Partial<ThemeColors> = {
+  canvas: '#111418',
+  'canvas-soft': '#161a1f',
+  surface: '#1a1e24',
+  'surface-strong': '#262b33',
+  band: '#1f242b',
+  'band-lavender': '#1e1d2b',
+  ink: '#f4f6f8',
+  'ink-warm': '#dbe2e9',
+  'ink-lead': '#d3d9e0',
+  'ink-list': '#dbe2e9',
+  'ink-nav': '#aeb8c3',
+  body: '#d3d9e0',
+  muted: '#a6b0bb',
+  'muted-soft': '#919ca8',
+  hairline: '#2d333c',
+  'hairline-soft': '#242a31',
+  'hairline-strong': '#6b7682',
+}
+
+/** Hellt `hex` auf, bis es auf allen dunklen Flächen mindestens `ratio` Kontrast hat. */
+function lightenForDark(hex: string, ratio = 4.5): string {
+  const backgrounds = [DARK_NEUTRALS.surface!, DARK_NEUTRALS['surface-strong']!, DARK_NEUTRALS.band!, DARK_NEUTRALS.canvas!]
+  let color = hex
+  for (let step = 0; step < 20; step++) {
+    if (backgrounds.every(bg => contrastRatio(color, bg) >= ratio)) return color
+    color = mix(color, '#ffffff', 0.1)
+  }
+  return color
+}
+
+function toDark(light: ThemeColors): ThemeColors {
+  const primary = lightenForDark(light.primary)
+  return {
+    ...light,
+    ...DARK_NEUTRALS,
+    primary,
+    // Hover-Zustand von Akzentflächen: etwas dunkler, die Schrift darauf bleibt lesbar.
+    'primary-deep': mix(primary, '#000000', 0.15),
+    'on-primary': '#0b0f14',
+    // Dunkle Bänder (Kopfbereiche) bleiben dunkel, aber abgesetzt von der Seite.
+    navy: mix(light.navy, '#000000', 0.3),
+    'canvas-deep': mix(light['canvas-deep'], '#000000', 0.3),
+    'surface-dark': mix(light['surface-dark'], '#000000', 0.3),
+    'surface-dark-elevated': mix(light['surface-dark-elevated'], '#000000', 0.15),
+    'band-blue': mix(DARK_NEUTRALS.surface!, primary, 0.14),
+    sky: light.sky,
+  }
 }
 
 // ───────────────────────── Anwenden & Speichern ─────────────────────────
 
 const tripel = (hex: string) => hexToRgb(hex).join(' ')
 
-export function applyTheme(themeId: ThemeId, accent: string | null, root: HTMLElement = document.documentElement): void {
+export function applyTheme(
+  themeId: ThemeId,
+  accent: string | null,
+  root: HTMLElement = document.documentElement,
+  scheme: ColorScheme = 'light',
+): void {
   const theme = THEMES[themeId]
-  const colors = resolveColors(themeId, accent)
+  const colors = resolveColors(themeId, accent, scheme)
   for (const token of COLOR_TOKENS) root.style.setProperty(`--c-${token}`, tripel(colors[token]))
   root.style.setProperty('--r-lg', theme.radii.lg)
   root.style.setProperty('--r-xl', theme.radii.xl)
@@ -281,6 +348,13 @@ export function applyTheme(themeId: ThemeId, accent: string | null, root: HTMLEl
   root.style.setProperty('--r-pill', theme.radii.pill)
   root.style.setProperty('--font-sans', theme.font)
   root.dataset.theme = themeId
+  // `data-scheme` für CSS-Regeln (Status-Farben), `color-scheme` für Eingabefelder, Scrollbalken usw.
+  root.dataset.scheme = scheme
+  root.style.colorScheme = scheme
+  // Farbe der Browserleiste (mobil) passend zum Hintergrund.
+  if (typeof document !== 'undefined' && root === document.documentElement) {
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colors.canvas)
+  }
 }
 
 export interface ThemeSettings {
@@ -312,4 +386,31 @@ export function saveSettings(settings: ThemeSettings, storage: Pick<Storage, 'se
   } catch {
     // Privater Modus o. Ä.: Design gilt dann nur für diese Sitzung.
   }
+}
+
+// ───────────────────────── Farbschema-Wahl ─────────────────────────
+
+export const COLOR_SCHEME_STORAGE_KEY = 'rom2028.colorScheme'
+
+/** Die Wahl gilt pro Gerät/Browser (nicht pro Bistum) und fehlt anfangs: dann folgt die Seite dem Gerät. */
+export function loadColorScheme(storage: Pick<Storage, 'getItem'> = localStorage): ColorSchemePreference {
+  try {
+    const raw = storage.getItem(COLOR_SCHEME_STORAGE_KEY)
+    return raw === 'light' || raw === 'dark' ? raw : 'system'
+  } catch {
+    return 'system'
+  }
+}
+
+export function saveColorScheme(preference: ColorSchemePreference, storage: Pick<Storage, 'setItem'> = localStorage): void {
+  try {
+    storage.setItem(COLOR_SCHEME_STORAGE_KEY, preference)
+  } catch {
+    // Privater Modus o. Ä.: Die Wahl gilt dann nur für diese Sitzung.
+  }
+}
+
+export function resolveScheme(preference: ColorSchemePreference, systemPrefersDark: boolean): ColorScheme {
+  if (preference === 'system') return systemPrefersDark ? 'dark' : 'light'
+  return preference
 }

@@ -9,6 +9,7 @@ import toolsLight from '../assets/landing/Mehr_White.webp'
 import sosDark from '../assets/landing/SOS_Dark.webp'
 import appStoreBadge from '../assets/landing/Download_on_the_App_Store_Badge_DE_RGB_wht_092917.svg'
 import googlePlayBadge from '../assets/landing/lockup_Google_Play_CMYK_color_horizontal_688x140px.png'
+import { ColorSchemeToggle } from '../components/ColorSchemeToggle'
 
 const formattedDate = new Intl.DateTimeFormat('de-DE', {
   weekday: 'long',
@@ -38,7 +39,10 @@ export function LandingPage() {
             <a href="#fragen">Fragen</a>
             <Link to="/login">Teambereich</Link>
           </nav>
-          <a className="nav-cta" href="#download">Zur App <span aria-hidden="true">↘</span></a>
+          <div className="nav-actions">
+            <ColorSchemeToggle className="hidden w-[132px] md:flex" />
+            <a className="nav-cta" href="#download">Zur App <span aria-hidden="true">↘</span></a>
+          </div>
           <button className="menu-button" type="button" aria-label={menuOpen ? 'Menü schließen' : 'Menü öffnen'} aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}>
             <span /><span />
           </button>
@@ -49,6 +53,7 @@ export function LandingPage() {
           <a href="#fragen" onClick={closeMenu}>Fragen</a>
           <a href="#download" onClick={closeMenu}>Zur App</a>
           <Link to="/login" onClick={closeMenu}>Teambereich</Link>
+          <ColorSchemeToggle className="mt-2" />
         </nav>
       </header>
 

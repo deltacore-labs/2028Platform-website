@@ -169,7 +169,7 @@ export function AnnouncementsPage() {
           className={`px-5 py-2.5 rounded-pill text-[15px] font-medium transition-colors ${
             showForm
               ? 'bg-surface border border-hairline-strong text-ink hover:bg-canvas'
-              : 'bg-primary hover:bg-primary-deep text-white'
+              : 'bg-primary hover:bg-primary-deep text-on-primary'
           }`}
         >
           {showForm ? 'Abbrechen' : '+ Neu'}
@@ -215,7 +215,7 @@ export function AnnouncementsPage() {
                   checked={requiresAck}
                   onChange={e => setRequiresAck(e.target.checked)}
                 />
-                <div className="w-10 h-6 bg-hairline-strong peer-focus-visible:ring-2 peer-focus-visible:ring-offset-1 peer-focus-visible:ring-ink rounded-full peer-checked:bg-ink transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4" />
+                <div className="w-10 h-6 bg-hairline-strong peer-focus-visible:ring-2 peer-focus-visible:ring-offset-1 peer-focus-visible:ring-ink rounded-full peer-checked:bg-ink transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-surface after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-4" />
               </div>
               <span className="text-sm text-ink">Rückmeldung anfordern</span>
             </label>
@@ -352,7 +352,7 @@ export function AnnouncementsPage() {
             <button
               onClick={() => createMutation.mutate()}
               disabled={!text.trim() || !ackAudienceValid || createMutation.isPending || reachesNobody}
-              className="bg-primary hover:bg-primary-deep disabled:opacity-40 text-white text-[15px] font-medium px-5 py-2.5 rounded-pill transition-colors"
+              className="bg-primary hover:bg-primary-deep disabled:opacity-40 text-on-primary text-[15px] font-medium px-5 py-2.5 rounded-pill transition-colors"
             >
               {createMutation.isPending ? 'Senden…' : 'Senden'}
             </button>

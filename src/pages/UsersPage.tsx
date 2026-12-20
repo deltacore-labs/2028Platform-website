@@ -61,7 +61,7 @@ function TagEditModal({ user, allTags, onSave, onClose, onCreateTag }: TagEditMo
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-2xl p-6 w-full max-w-sm">
+      <div className="bg-surface rounded-2xl p-6 w-full max-w-sm">
         <h3 className="font-display text-[18px] text-ink mb-1" style={{ fontWeight: 500 }}>
           Tags bearbeiten
         </h3>
@@ -108,7 +108,7 @@ function TagEditModal({ user, allTags, onSave, onClose, onCreateTag }: TagEditMo
           <button
             onClick={handleCreateTag}
             disabled={newTagName.trim().length < 1}
-            className="bg-primary hover:bg-primary-deep disabled:opacity-40 text-white text-[13px] font-medium px-3 py-2 rounded-lg transition-colors"
+            className="bg-primary hover:bg-primary-deep disabled:opacity-40 text-on-primary text-[13px] font-medium px-3 py-2 rounded-lg transition-colors"
           >
             Anlegen
           </button>
@@ -123,7 +123,7 @@ function TagEditModal({ user, allTags, onSave, onClose, onCreateTag }: TagEditMo
           </button>
           <button
             onClick={() => onSave(localTagIds.filter(id => !systemTagIds.has(id)))}
-            className="bg-primary hover:bg-primary-deep text-white text-[14px] font-medium px-4 py-2 rounded-lg transition-colors"
+            className="bg-primary hover:bg-primary-deep text-on-primary text-[14px] font-medium px-4 py-2 rounded-lg transition-colors"
           >
             Speichern
           </button>
@@ -155,7 +155,7 @@ function BulkTagModal({ mode, users, allTags, pending, onConfirm, onClose }: Bul
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" role="dialog" aria-modal="true" aria-label={`Tags ${verb}`}>
-      <div className="bg-white rounded-2xl p-6 w-full max-w-sm">
+      <div className="bg-surface rounded-2xl p-6 w-full max-w-sm">
         <h3 className="font-display text-[18px] text-ink mb-1" style={{ fontWeight: 500 }}>
           Tags {verb}
         </h3>
@@ -202,7 +202,7 @@ function BulkTagModal({ mode, users, allTags, pending, onConfirm, onClose }: Bul
           <button
             onClick={() => onConfirm(chosen)}
             disabled={chosen.length === 0 || pending}
-            className="bg-primary hover:bg-primary-deep disabled:opacity-40 text-white text-[14px] font-medium px-4 py-2 rounded-lg transition-colors"
+            className="bg-primary hover:bg-primary-deep disabled:opacity-40 text-on-primary text-[14px] font-medium px-4 py-2 rounded-lg transition-colors"
           >
             {pending ? 'Wird gespeichert…' : mode === 'add' ? 'Hinzufügen' : 'Entfernen'}
           </button>
@@ -745,7 +745,7 @@ export function UsersPage() {
               matrixUsername: newRole === 'miniteam' ? matrixUsername : undefined,
             })}
             disabled={newName.trim().length < 2 || !newEmail.includes('@') || (newRole === 'miniteam' && !/^[-a-z0-9._=]{3,64}$/.test(matrixUsername)) || createMutation.isPending}
-            className="bg-primary hover:bg-primary-deep disabled:opacity-40 text-white text-[15px] font-medium px-5 py-2.5 rounded-pill transition-colors"
+            className="bg-primary hover:bg-primary-deep disabled:opacity-40 text-on-primary text-[15px] font-medium px-5 py-2.5 rounded-pill transition-colors"
           >
             {createMutation.isPending ? 'Anlegen…' : 'Anlegen'}
           </button>
@@ -853,7 +853,7 @@ export function UsersPage() {
             <div className="mt-2 flex flex-wrap items-center gap-3">
               <Link
                 to={`/announcements?tags=${selectedTagIds.map(encodeURIComponent).join(',')}`}
-                className="px-3 py-1.5 rounded-lg bg-ink text-white text-[12px] font-medium hover:opacity-90 transition-opacity"
+                className="px-3 py-1.5 rounded-lg bg-ink text-canvas text-[12px] font-medium hover:opacity-90 transition-opacity"
               >
                 Nachricht an {tagRecipientCount} {tagRecipientCount === 1 ? 'Person' : 'Personen'} senden
               </Link>
@@ -903,7 +903,7 @@ export function UsersPage() {
           </p>
           <button
             onClick={() => setBulkMode('add')}
-            className="text-[13px] bg-primary hover:bg-primary-deep text-white px-3 py-1.5 rounded-pill transition-colors font-medium"
+            className="text-[13px] bg-primary hover:bg-primary-deep text-on-primary px-3 py-1.5 rounded-pill transition-colors font-medium"
           >
             Tags hinzufügen
           </button>
@@ -983,7 +983,7 @@ export function UsersPage() {
                       <button
                         onClick={() => commitNameEdit(u.uid)}
                         disabled={editingNameValue.trim().length < 2 || nameMutation.isPending}
-                        className="text-[12px] bg-primary hover:bg-primary-deep disabled:opacity-40 text-white px-2.5 py-1 rounded-pill transition-colors font-medium"
+                        className="text-[12px] bg-primary hover:bg-primary-deep disabled:opacity-40 text-on-primary px-2.5 py-1 rounded-pill transition-colors font-medium"
                       >
                         {nameMutation.isPending ? '…' : 'OK'}
                       </button>

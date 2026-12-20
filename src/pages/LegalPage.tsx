@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import appIcon from '../assets/landing/favicon-192.png'
+import { ColorSchemeToggle } from '../components/ColorSchemeToggle'
 
 type LegalPageProps = { kind: 'privacy' | 'imprint' }
 
 function LegalCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-hairline bg-white p-6  sm:p-8">
+    <section className="rounded-2xl border border-hairline bg-surface p-6  sm:p-8">
       <h2 className="font-display text-[clamp(1.5rem,3vw,2rem)] font-medium leading-tight text-ink">{title}</h2>
       <div className="legal-copy mt-5 space-y-4 text-[14px] leading-[1.8] text-muted sm:text-[15px]">{children}</div>
     </section>
@@ -135,14 +136,17 @@ export function LegalPage({ kind }: LegalPageProps) {
 
   return (
     <div className="min-h-dvh bg-canvas text-ink">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2">Zum Inhalt springen</a>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2">Zum Inhalt springen</a>
       <header className="sticky top-0 z-50 border-b border-hairline/80 bg-canvas/90 pt-[env(safe-area-inset-top,0px)] backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-[1080px] items-center justify-between px-5 sm:px-8">
           <Link to="/" className="flex items-center gap-3" aria-label="Zur Startseite">
             <img src={appIcon} width="36" height="36" alt="" className="rounded-lg" />
             <span className="text-[20px] font-medium">Rom 2028</span>
           </Link>
-          <Link to="/" className="text-[13px] font-medium text-muted transition-colors hover:text-ink">← Zur Startseite</Link>
+          <div className="flex items-center gap-4">
+            <ColorSchemeToggle className="hidden w-[132px] sm:flex" />
+            <Link to="/" className="text-[13px] font-medium text-muted transition-colors hover:text-ink">← Zur Startseite</Link>
+          </div>
         </div>
       </header>
 

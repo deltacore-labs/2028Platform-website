@@ -166,7 +166,7 @@ export function AuditLogPage() {
               onClick={() => setEntityType(category.value)}
               className={`shrink-0 rounded-full border px-3 py-1.5 text-[12px] font-medium ${
                 entityType === category.value
-                  ? 'border-primary bg-primary text-white'
+                  ? 'border-primary bg-primary text-on-primary'
                   : 'border-hairline-strong bg-surface text-body hover:bg-canvas'
               }`}
             >

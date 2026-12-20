@@ -463,3 +463,46 @@ button, .button, .nav-cta, .store-badge {
 .legal-summary p { color: #223548; }
 .nav-cta:hover, .button-primary:hover { background: #0040b0; }
 .button-secondary:hover { border-color: #0040b0; background: #ebf8ff; }
+
+/* ───────── Dunkler Modus (Startseite und Rechtstexte) ─────────
+   Die Seite steuert Farben über die Variablen oben; im dunklen Schema (html[data-scheme='dark'],
+   gesetzt von ThemeContext) werden sie überschrieben. Die Bänder „Sicherheit“ und „Download“
+   sind schon dunkel und bleiben unverändert. */
+html[data-scheme='dark'] {
+  --ink: #f4f6f8;
+  --ink-soft: #d3d9e0;
+  --muted: #a6b0bb;
+  --line: #2d333c;
+  --paper: #111418;
+  --surface: #1a1e24;
+  --violet: #7db4ff;
+  --violet-dark: #93c5fd;
+  --violet-soft: #142238;
+  --blue: #7db4ff;
+}
+html[data-scheme='dark'] .skip-link { color: #0b0f14; }
+html[data-scheme='dark'] .site-header { background: #111418; border-bottom-color: var(--line); }
+html[data-scheme='dark'] .desktop-nav,
+html[data-scheme='dark'] .hero-lead { color: var(--ink-soft); }
+html[data-scheme='dark'] .nav-cta,
+html[data-scheme='dark'] .button-primary { color: #0b0f14; }
+html[data-scheme='dark'] .nav-cta:hover,
+html[data-scheme='dark'] .button-primary:hover { background: #a5ccff; }
+html[data-scheme='dark'] .button-secondary { border-color: var(--line); background: var(--surface); color: var(--violet-dark); }
+html[data-scheme='dark'] .button-secondary:hover { border-color: var(--violet); background: var(--violet-soft); }
+html[data-scheme='dark'] .feature-map { background: var(--violet-soft); }
+html[data-scheme='dark'] .tool-chips span { border-color: var(--line); background: var(--surface); color: var(--ink-soft); }
+html[data-scheme='dark'] .mini-calendar { border-color: var(--line); background: rgb(26 30 36 / 78%); }
+html[data-scheme='dark'] .mini-calendar > span,
+html[data-scheme='dark'] .mini-calendar > div { border-bottom-color: var(--line); }
+html[data-scheme='dark'] .faq-list summary span { border-color: var(--line); }
+html[data-scheme='dark'] .faq-list details[open] summary span { color: #0b0f14; }
+html[data-scheme='dark'] .legal-summary { border-color: var(--line); }
+html[data-scheme='dark'] .legal-summary p { color: var(--ink-soft); }
+html[data-scheme='dark'] .menu-button,
+html[data-scheme='dark'] .mobile-menu { background: var(--surface); }
+
+.nav-actions { display: flex; align-items: center; justify-self: end; gap: 14px; }
+html[data-scheme='dark'] .floating-card { border-color: var(--line); background: rgb(26 30 36 / 88%); box-shadow: 0 18px 45px rgb(0 0 0 / 35%); }
+html[data-scheme='dark'] .menu-button { border-color: var(--line); }
+html[data-scheme='dark'] .menu-button span { background: var(--ink); }

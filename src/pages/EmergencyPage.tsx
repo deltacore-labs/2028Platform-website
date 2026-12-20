@@ -224,7 +224,7 @@ export function EmergencyPage() {
                       </div>
                     )}
                     {showDetails && (r.lat != null && r.lng != null ? (
-                      <div className="mt-4 overflow-hidden rounded-xl border border-hairline bg-white">
+                      <div className="mt-4 overflow-hidden rounded-xl border border-hairline bg-surface">
                         <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-3">
                           <span className="text-muted text-[12px] tabular-nums">
                             {r.lat.toFixed(5)}, {r.lng.toFixed(5)}

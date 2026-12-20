@@ -234,7 +234,7 @@ export function AppearancePage() {
           type="button"
           onClick={() => saveMutation.mutate()}
           disabled={!dirty || saveMutation.isPending}
-          className="rounded-pill bg-primary px-4 py-2.5 text-[13px] font-medium text-white hover:bg-primary-deep disabled:opacity-40"
+          className="rounded-pill bg-primary px-4 py-2.5 text-[13px] font-medium text-on-primary hover:bg-primary-deep disabled:opacity-40"
         >
           {saveMutation.isPending ? 'Wird gespeichert…' : 'Speichern'}
         </button>

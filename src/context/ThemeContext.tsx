@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation } from 'react-router-dom'
 import { fetchDioceses } from '../api/dioceses'
@@ -8,8 +8,13 @@ import {
   THEME_IDS,
   applyTheme,
   isUsableAccent,
+  loadColorScheme,
   loadSettings,
+  resolveScheme,
+  saveColorScheme,
   saveSettings,
+  type ColorScheme,
+  type ColorSchemePreference,
   type ThemeSettings,
 } from '../theme/themes'
 
@@ -18,6 +23,17 @@ interface ThemeContextValue {
   settings: ThemeSettings
   /** Zeigt ein noch nicht gespeichertes Design probeweise an; `null` beendet die Vorschau. */
   setPreview: (preview: ThemeSettings | null) => void
+  /** Wahl der Person: dem Gerät folgen („system“) oder fest hell/dunkel. Gilt pro Gerät. */
+  colorSchemePreference: ColorSchemePreference
+  setColorSchemePreference: (preference: ColorSchemePreference) => void
+  /** Das Farbschema, das gerade tatsächlich angezeigt wird. */
+  colorScheme: ColorScheme
+}
+
+const DARK_QUERY = '(prefers-color-scheme: dark)'
+
+function systemPrefersDark(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(DARK_QUERY).matches
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null)
@@ -40,6 +56,20 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [preview, setPreview] = useState<ThemeSettings | null>(null)
   // Zuletzt angewandtes Design aus dem Zwischenspeicher, bis die Bistumsdaten geladen sind (kein Aufblitzen).
   const [cached] = useState(() => loadSettings())
+  const [colorSchemePreference, setPreference] = useState<ColorSchemePreference>(() => loadColorScheme())
+  const [prefersDark, setPrefersDark] = useState(systemPrefersDark)
+
+  // Folgt die Seite dem Gerät, gilt dessen Einstellung auch live (z. B. Umschalten am Abend).
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const query = window.matchMedia(DARK_QUERY)
+    const onChange = () => setPrefersDark(query.matches)
+    onChange()
+    query.addEventListener?.('change', onChange)
+    return () => query.removeEventListener?.('change', onChange)
+  }, [])
+
+  const colorScheme = resolveScheme(colorSchemePreference, prefersDark)
 
   const dioceseId = appUser?.dioceseId ?? null
   const { data: dioceses } = useQuery({
@@ -61,8 +91,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const effective = pathname === '/' ? DEFAULT_SETTINGS : (preview ?? settings)
 
   useLayoutEffect(() => {
-    applyTheme(effective.theme, effective.accent)
-  }, [effective.theme, effective.accent])
+    applyTheme(effective.theme, effective.accent, document.documentElement, colorScheme)
+  }, [effective.theme, effective.accent, colorScheme])
 
   // Nur echte (nicht Vorschau-)Werte zwischenspeichern.
   useLayoutEffect(() => {
@@ -70,7 +100,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [dioceseSettings])
 
   const setPreviewStable = useCallback((next: ThemeSettings | null) => setPreview(next), [])
-  const value = useMemo<ThemeContextValue>(() => ({ settings, setPreview: setPreviewStable }), [settings, setPreviewStable])
+  const setColorSchemePreference = useCallback((next: ColorSchemePreference) => {
+    setPreference(next)
+    saveColorScheme(next)
+  }, [])
+  const value = useMemo<ThemeContextValue>(
+    () => ({ settings, setPreview: setPreviewStable, colorSchemePreference, setColorSchemePreference, colorScheme }),
+    [settings, setPreviewStable, colorSchemePreference, setColorSchemePreference, colorScheme],
+  )
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }

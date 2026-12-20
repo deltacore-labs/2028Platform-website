@@ -113,7 +113,7 @@ export function DiocesesPage() {
             <button
               onClick={() => createMutation.mutate()}
               disabled={newName.trim().length < 2 || createMutation.isPending}
-              className="bg-primary hover:bg-primary-deep disabled:opacity-40 text-white text-[15px] font-medium px-5 py-2.5 rounded-pill transition-colors shrink-0"
+              className="bg-primary hover:bg-primary-deep disabled:opacity-40 text-on-primary text-[15px] font-medium px-5 py-2.5 rounded-pill transition-colors shrink-0"
             >
               {createMutation.isPending ? 'Anlegen…' : 'Anlegen'}
             </button>
@@ -163,7 +163,7 @@ export function DiocesesPage() {
                     <button
                       onClick={() => updateMutation.mutate({ id: d.id, name: editName.trim() })}
                       disabled={editName.trim().length < 2 || updateMutation.isPending}
-                      className="text-[13px] bg-primary hover:bg-primary-deep disabled:opacity-40 text-white px-3 py-1.5 rounded-pill transition-colors font-medium"
+                      className="text-[13px] bg-primary hover:bg-primary-deep disabled:opacity-40 text-on-primary px-3 py-1.5 rounded-pill transition-colors font-medium"
                     >
                       {updateMutation.isPending ? '…' : 'Speichern'}
                     </button>

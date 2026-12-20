@@ -722,7 +722,7 @@ export function OrganizationTree({
                   key={`edge:${node.key}`}
                   d={`M ${x1} ${y1} C ${x1} ${cy} ${x2} ${cy} ${x2} ${y2}`}
                   fill="none"
-                  stroke="#d6d3d1"
+                  stroke="rgb(var(--c-hairline-strong))"
                   strokeWidth="1.5"
                 />
               )

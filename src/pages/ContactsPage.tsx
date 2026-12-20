@@ -295,7 +295,7 @@ export function ContactsPage() {
             type="button"
             onClick={() => saveMutation.mutate()}
             disabled={validationError !== null || saveMutation.isPending || unavailable}
-            className="bg-primary hover:bg-primary-deep disabled:opacity-40 text-white text-[15px] font-medium px-5 py-2.5 rounded-pill transition-colors"
+            className="bg-primary hover:bg-primary-deep disabled:opacity-40 text-on-primary text-[15px] font-medium px-5 py-2.5 rounded-pill transition-colors"
           >
             {saveMutation.isPending ? 'Speichern…' : editingId ? 'Speichern' : 'Kontakt anlegen'}
           </button>

@@ -9,6 +9,10 @@ vi.mock('../lib/firebase', () => ({ auth: { name: 'auth-mock' } }))
 const signInWithPasskey = vi.fn()
 vi.mock('../lib/passkey', () => ({ signInWithPasskey: () => signInWithPasskey() }))
 
+vi.mock('../context/ThemeContext', () => ({
+  useTheme: () => ({ colorSchemePreference: 'system', setColorSchemePreference: vi.fn() }),
+}))
+
 import { LoginPage } from './LoginPage'
 
 function renderLogin() {
@@ -82,5 +86,10 @@ describe('LoginPage', () => {
     renderLogin()
     await userEvent.setup().click(screen.getByRole('button', { name: /Mit Passkey anmelden/ }))
     expect(await screen.findByText('Challenge konnte nicht geladen werden.')).toBeInTheDocument()
+  })
+
+  it('bietet die Wahl der Darstellung (System, Hell, Dunkel) schon vor der Anmeldung an', () => {
+    renderLogin()
+    expect(screen.getByRole('radiogroup', { name: 'Darstellung' })).toBeInTheDocument()
   })
 })

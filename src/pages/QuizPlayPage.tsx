@@ -172,7 +172,7 @@ export function QuizPlayPage() {
       )}
 
       {playing && (
-        <div className="fixed inset-0 z-40 flex items-end justify-center bg-ink/30 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={`Quiz: ${playing.name}`}>
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={`Quiz: ${playing.name}`}>
           <div className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-2xl bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-xl sm:rounded-2xl sm:pb-5">
             <QuizPlayer key={playing.id} station={playing} position={position} onClose={() => setPlayingId(null)} />
           </div>
@@ -195,7 +195,7 @@ function SimChip({ active, onClick, children, ariaLabel }: {
       aria-label={ariaLabel}
       aria-pressed={active}
       className={`min-h-9 rounded-pill border px-3 py-1.5 text-[13px] font-medium transition-colors ${
-        active ? 'border-primary bg-primary text-white' : 'border-hairline-strong bg-surface text-ink hover:bg-band'
+        active ? 'border-primary bg-primary text-on-primary' : 'border-hairline-strong bg-surface text-ink hover:bg-band'
       }`}
     >
       {children}
