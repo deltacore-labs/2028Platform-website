@@ -4,7 +4,7 @@ const get = vi.fn()
 const put = vi.fn()
 vi.mock('../lib/api', () => ({ apiClient: { get: (...a: unknown[]) => get(...a), put: (...a: unknown[]) => put(...a) } }))
 
-import { fetchEmergencyReports, resolveEmergencyReport, takeOverEmergencyReport } from './emergency'
+import { fetchEmergencyArchive, fetchEmergencyReports, resolveEmergencyReport, takeOverEmergencyReport } from './emergency'
 
 describe('emergency api', () => {
   beforeEach(() => {
@@ -17,6 +17,17 @@ describe('emergency api', () => {
     get.mockResolvedValue({ data: { reports: [{ id: 'a' }] } })
     expect(await fetchEmergencyReports()).toEqual([{ id: 'a' }])
     expect(get).toHaveBeenLastCalledWith('/v1/emergency/reports')
+  })
+
+  it('lädt das Archiv der abgeschlossenen Notfälle', async () => {
+    get.mockResolvedValue({ data: { reports: [{ id: 'z' }] } })
+    expect(await fetchEmergencyArchive()).toEqual([{ id: 'z' }])
+    expect(get).toHaveBeenLastCalledWith('/v1/emergency/reports/archive')
+  })
+
+  it('liefert ein leeres Archiv, wenn der Server keine Liste schickt', async () => {
+    get.mockResolvedValue({ data: {} })
+    expect(await fetchEmergencyArchive()).toEqual([])
   })
 
   it('übernimmt per Status in_progress ohne Notiz', async () => {

@@ -25,3 +25,9 @@ export async function resolveEmergencyReport(id: string, note: string) {
   })
   return data
 }
+
+/** Archiv der abgeschlossenen Notfälle, neueste zuerst. Nur Admin und Miniteam (sonst 403). */
+export const fetchEmergencyArchive = () =>
+  apiClient
+    .get<{ reports: EmergencyReport[] }>('/v1/emergency/reports/archive')
+    .then(r => r.data.reports ?? [])

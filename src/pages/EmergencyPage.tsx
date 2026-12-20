@@ -6,6 +6,7 @@ import {
   takeOverEmergencyReport,
 } from '../api/emergency'
 import { AssigneeChip } from '../components/AssigneeChip'
+import { EmergencyArchive } from '../components/EmergencyArchive'
 import { ResolveEmergencyDialog } from '../components/ResolveEmergencyDialog'
 import { StatusBadge } from '../components/StatusBadge'
 import { useAuth } from '../context/AuthContext'
@@ -169,7 +170,7 @@ export function EmergencyPage() {
                     {!showDetails && (
                       <p className="mt-3 rounded-lg bg-canvas px-3 py-2 text-muted text-[12px]">
                         {r.status === 'open'
-                          ? 'Details (Telefon, Gruppe, Standort) erscheinen nach dem Übernehmen.'
+                          ? 'Details (Telefon, Nachricht, Gruppe, Standort) erscheinen nach dem Übernehmen.'
                           : toInitials(r.assignedToName)
                             ? `Wird bearbeitet von ${toInitials(r.assignedToName)}.`
                             : 'Wird bereits bearbeitet.'}
@@ -182,6 +183,12 @@ export function EmergencyPage() {
                       >
                         {r.reporterPhone}
                       </a>
+                    )}
+                    {showDetails && r.additionalInfo?.trim() && (
+                      <div className="mt-4 rounded-xl border border-hairline bg-canvas px-3.5 py-3 text-[13px]">
+                        <p className="text-muted">Nachricht</p>
+                        <p className="mt-1 whitespace-pre-wrap break-words text-ink">{r.additionalInfo}</p>
+                      </div>
                     )}
                     {showDetails && (r.groupName || r.groupLeaders.length > 0) && (
                       <div className="mt-4 rounded-xl border border-hairline bg-canvas px-3.5 py-3">
@@ -298,6 +305,9 @@ export function EmergencyPage() {
           </div>
         </section>
       )}
+
+      {/* Archiv: wie im Worker nur für Admin und Miniteam */}
+      {(appUser?.role === 'admin' || appUser?.role === 'miniteam') && <EmergencyArchive />}
 
       {resolving && (
         <ResolveEmergencyDialog

@@ -126,8 +126,12 @@ export interface EmergencyReport {
   assignedTo: string | null
   /** Voller Name des Übernehmers – im UI nur als Kürzel anzeigen (siehe lib/initials). */
   assignedToName?: string
+  /** Nachricht des Absenders (Feld `additionalInfo` am Backend, höchstens 500 Zeichen). */
+  additionalInfo?: string | null
   /** Abschlussnotiz „Was wurde gemacht?“ (Feld `resolvedNote` am Backend). */
   resolvedNote?: string
+  /** ISO-Zeitstempel des Abschlusses (nur bei erledigten Notfällen). */
+  resolvedAt?: string | null
   /** ISO-Zeitstempel, falls der Notfall archiviert wurde. */
   archivedAt?: string | null
 }

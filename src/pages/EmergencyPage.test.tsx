@@ -11,8 +11,10 @@ vi.mock('../context/AuthContext', () => ({ useAuth: () => useAuth() }))
 const fetchEmergencyReports = vi.fn()
 const takeOverEmergencyReport = vi.fn()
 const resolveEmergencyReport = vi.fn()
+const fetchEmergencyArchive = vi.fn()
 vi.mock('../api/emergency', () => ({
   fetchEmergencyReports: () => fetchEmergencyReports(),
+  fetchEmergencyArchive: () => fetchEmergencyArchive(),
   takeOverEmergencyReport: (...a: unknown[]) => takeOverEmergencyReport(...a),
   resolveEmergencyReport: (...a: unknown[]) => resolveEmergencyReport(...a),
 }))
@@ -57,6 +59,7 @@ describe('EmergencyPage Workflow', () => {
   beforeEach(() => {
     useAuth.mockReset()
     fetchEmergencyReports.mockReset()
+    fetchEmergencyArchive.mockReset().mockResolvedValue([])
     takeOverEmergencyReport.mockReset().mockResolvedValue({ success: true })
     resolveEmergencyReport.mockReset().mockResolvedValue({ success: true })
   })
@@ -141,6 +144,7 @@ describe('EmergencyPage Workflow', () => {
       groupName: 'Gruppe Nord',
       lat: 48.1,
       lng: 11.5,
+      additionalInfo: 'Person am Boden, Eingang Nord',
     }
 
     it('zeigt bei offenen Notfällen nur die Übersicht und Übernehmen', async () => {
@@ -149,6 +153,7 @@ describe('EmergencyPage Workflow', () => {
       expect(screen.getByRole('button', { name: 'Übernehmen' })).toBeInTheDocument()
       expect(screen.queryByText('+49 170 1234567')).not.toBeInTheDocument()
       expect(screen.queryByText('Gruppe Nord')).not.toBeInTheDocument()
+      expect(screen.queryByText('Person am Boden, Eingang Nord')).not.toBeInTheDocument()
       expect(screen.queryByText(/OpenStreetMap/)).not.toBeInTheDocument()
     })
 
@@ -158,11 +163,23 @@ describe('EmergencyPage Workflow', () => {
       expect(screen.getByText('Gruppe Nord')).toBeInTheDocument()
     })
 
+    it('zeigt dem Übernehmer die Nachricht des Absenders', async () => {
+      renderPage('malteser', [inProgress(withDetails)])
+      expect(await screen.findByText('Person am Boden, Eingang Nord')).toBeInTheDocument()
+    })
+
+    it('zeigt keine leere Nachrichten-Zeile, wenn der Absender nichts geschrieben hat', async () => {
+      renderPage('malteser', [inProgress({ ...withDetails, additionalInfo: null })])
+      expect(await screen.findByText('+49 170 1234567')).toBeInTheDocument()
+      expect(screen.queryByText('Nachricht')).not.toBeInTheDocument()
+    })
+
     it('zeigt anderen nur die Übersicht mit Bearbeiter-Kürzel', async () => {
       renderPage('miniteam', [inProgress({ ...withDetails, assignedTo: 'uid-other' })])
       expect(await screen.findByLabelText('Übernommen von ASC')).toBeInTheDocument()
       expect(screen.queryByText('+49 170 1234567')).not.toBeInTheDocument()
       expect(screen.queryByText('Gruppe Nord')).not.toBeInTheDocument()
+      expect(screen.queryByText('Person am Boden, Eingang Nord')).not.toBeInTheDocument()
     })
   })
 
@@ -188,5 +205,64 @@ describe('EmergencyPage Workflow', () => {
     ])
     expect(await screen.findByText('Person versorgt')).toBeInTheDocument()
     expect(screen.getByLabelText('Übernommen von ASC')).toBeInTheDocument()
+  })
+
+  describe('Archiv', () => {
+    const archived = (overrides: Partial<EmergencyReport> = {}) =>
+      makeReport({
+        id: 'a1',
+        status: 'resolved',
+        reporterName: 'Erika Archiv',
+        assignedTo: 'uid-other',
+        assignedToName: 'Anna Schmidt',
+        resolvedNote: 'Pflaster geklebt',
+        additionalInfo: 'Knie aufgeschürft',
+        groupName: 'Gruppe Nord',
+        ...overrides,
+      })
+
+    it.each<UserRole>(['admin', 'miniteam'])('%s sieht den Archiv-Abschnitt, geladen wird erst beim Öffnen', async role => {
+      const user = renderPage(role, [])
+      await screen.findByText('Keine offenen Notfälle')
+      expect(fetchEmergencyArchive).not.toHaveBeenCalled()
+      await user.click(screen.getByRole('button', { name: 'Archiv anzeigen' }))
+      expect(await screen.findByText('Das Archiv ist leer.')).toBeInTheDocument()
+      expect(fetchEmergencyArchive).toHaveBeenCalledTimes(1)
+    })
+
+    it('Malteser sehen kein Archiv', async () => {
+      renderPage('malteser', [])
+      await screen.findByText('Keine offenen Notfälle')
+      expect(screen.queryByRole('button', { name: 'Archiv anzeigen' })).not.toBeInTheDocument()
+    })
+
+    it('zeigt archivierte Einsätze mit Absender, Nachricht, Gruppe und Abschlussnotiz', async () => {
+      fetchEmergencyArchive.mockResolvedValue([archived()])
+      const user = renderPage('admin', [])
+      await user.click(await screen.findByRole('button', { name: 'Archiv anzeigen' }))
+      const entry = (await screen.findByText(/Erika Archiv/)).closest('li') as HTMLElement
+      expect(within(entry).getByText('Knie aufgeschürft')).toBeInTheDocument()
+      expect(within(entry).getByText('Gruppe Nord')).toBeInTheDocument()
+      expect(within(entry).getByText('Pflaster geklebt')).toBeInTheDocument()
+      expect(within(entry).queryByText('Anna Schmidt')).not.toBeInTheDocument()
+    })
+
+    it('zeigt eine Fehlermeldung mit „Erneut versuchen“', async () => {
+      fetchEmergencyArchive.mockRejectedValueOnce(new Error('Server kaputt')).mockResolvedValueOnce([archived()])
+      const user = renderPage('miniteam', [])
+      await user.click(await screen.findByRole('button', { name: 'Archiv anzeigen' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Server kaputt')
+      await user.click(screen.getByRole('button', { name: 'Erneut versuchen' }))
+      expect(await screen.findByText(/Erika Archiv/)).toBeInTheDocument()
+    })
+
+    it('„Archiv ausblenden“ klappt den Abschnitt wieder ein', async () => {
+      fetchEmergencyArchive.mockResolvedValue([archived()])
+      const user = renderPage('admin', [])
+      await user.click(await screen.findByRole('button', { name: 'Archiv anzeigen' }))
+      await screen.findByText(/Erika Archiv/)
+      await user.click(screen.getByRole('button', { name: 'Archiv ausblenden' }))
+      expect(screen.queryByText(/Erika Archiv/)).not.toBeInTheDocument()
+    })
   })
 })
