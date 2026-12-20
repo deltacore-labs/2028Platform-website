@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createGroupParentCodeIfMissing, fetchGroupParentCode, rotateGroupParentCode } from '../api/groups'
-import { formatParentCode, parentCodeShareText } from '../lib/parentCode'
+import { formatParentCode, parentCodeQrPayload, parentCodeShareText } from '../lib/parentCode'
+import { useQrDataUrl } from '../lib/useQrDataUrl'
 
 // Hinweis: Elterncodes sind Zugangsdaten. Sie werden hier bewusst nie geloggt,
 // nicht in URLs geschrieben und nicht an Analytics gesendet.
@@ -53,6 +54,9 @@ export function GroupParentCode({ groupId, groupName }: { groupId: string; group
     }
   }, [code, createCode])
 
+  // QR-Inhalt trägt die Art „Eltern“, damit der Scan-Button der App ihn vom Beitrittscode unterscheidet.
+  const qr = useQrDataUrl(code ? parentCodeQrPayload(code) : null)
+
   // Ohne Berechtigung (403) wird die Karte gar nicht angezeigt.
   if (isForbidden(error) || isForbidden(createMutation.error)) return null
 
@@ -92,26 +96,37 @@ export function GroupParentCode({ groupId, groupName }: { groupId: string; group
 
       {code && !loadError && (
         <div className="bg-canvas rounded-lg px-4 py-4">
-          <div className="min-w-0">
-            <p
-              className="font-mono text-[32px] text-ink tracking-[3px] leading-tight"
-              style={{ fontVariantNumeric: 'tabular-nums' }}
-              aria-label={`Elterncode ${code.split('').join(' ')}`}
-            >
-              {formatParentCode(code)}
-            </p>
-            <p className="text-muted text-[13px] mt-1 mb-3">
-              Eltern geben den Code in der App ein und sehen dann nur die Status-Meldungen der Leitung. Mit dem Code tritt niemand in die Gruppe ein.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <button onClick={copy} className={buttonSecondary}>
-                {copyState === 'copied' ? '✓ Kopiert' : copyState === 'failed' ? 'Kopieren nicht möglich' : 'Kopieren'}
-              </button>
-              {!confirmRotate && (
-                <button onClick={() => { rotateMutation.reset(); setConfirmRotate(true) }} className={buttonSecondary}>
-                  Code erneuern
+          <div className="flex flex-wrap items-center gap-6">
+            {qr ? (
+              <img
+                src={qr}
+                alt={`QR-Code für Eltern der Gruppe ${groupName}`}
+                className="w-36 h-36 rounded-lg border border-hairline bg-white"
+              />
+            ) : (
+              <div className="w-36 h-36 rounded-lg border border-hairline bg-white" aria-hidden />
+            )}
+            <div className="min-w-0">
+              <p
+                className="font-mono text-[32px] text-ink tracking-[3px] leading-tight"
+                style={{ fontVariantNumeric: 'tabular-nums' }}
+                aria-label={`Elterncode ${code.split('').join(' ')}`}
+              >
+                {formatParentCode(code)}
+              </p>
+              <p className="text-muted text-[13px] mt-1 mb-3">
+                Eltern geben den Code in der App ein oder scannen den QR-Code und sehen dann nur die Status-Meldungen der Leitung. Mit dem Code tritt niemand in die Gruppe ein.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={copy} className={buttonSecondary}>
+                  {copyState === 'copied' ? '✓ Kopiert' : copyState === 'failed' ? 'Kopieren nicht möglich' : 'Kopieren'}
                 </button>
-              )}
+                {!confirmRotate && (
+                  <button onClick={() => { rotateMutation.reset(); setConfirmRotate(true) }} className={buttonSecondary}>
+                    Code erneuern
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 

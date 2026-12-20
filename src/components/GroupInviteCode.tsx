@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import QRCode from 'qrcode'
 import { fetchGroupInviteCode, rotateGroupInviteCode } from '../api/groups'
 import { formatInviteCode } from '../lib/inviteCode'
+import { useQrDataUrl } from '../lib/useQrDataUrl'
 
+// QR-Inhalt des Beitrittscodes = nur die 6 Ziffern ohne Leerzeichen.
 // Hinweis: Beitrittscodes sind Zugangsdaten. Sie werden hier bewusst nie geloggt,
 // nicht in URLs geschrieben und nicht an Analytics gesendet.
 
@@ -15,28 +16,6 @@ function friendlyError(error: unknown) {
   const message = error instanceof Error ? error.message : ''
   if (message === 'Forbidden') return 'Dafür fehlt die Berechtigung.'
   return message || 'Der Beitrittscode konnte nicht geladen werden.'
-}
-
-/** QR-Inhalt = nur die 6 Ziffern ohne Leerzeichen. Fehlerkorrektur M, 4 Module weißer Rand (Quiet Zone). */
-function useQrDataUrl(code: string | null | undefined) {
-  const [dataUrl, setDataUrl] = useState<string | null>(null)
-  useEffect(() => {
-    if (!code) {
-      setDataUrl(null)
-      return
-    }
-    let cancelled = false
-    QRCode.toDataURL(code, {
-      errorCorrectionLevel: 'M',
-      margin: 4,
-      width: 640,
-      color: { dark: '#000000', light: '#ffffff' },
-    })
-      .then(url => { if (!cancelled) setDataUrl(url) })
-      .catch(() => { if (!cancelled) setDataUrl(null) })
-    return () => { cancelled = true }
-  }, [code])
-  return dataUrl
 }
 
 function PrintSheet({ groupName, code, qr, onDone }: {

@@ -22,3 +22,11 @@ export function formatParentCode(code: string) {
 export function parentCodeShareText(groupName: string, code: string) {
   return `Elterncode für ${groupName}: ${formatParentCode(code)}. In der App beim ersten Start „Ich bin Elternteil“ antippen und den Code eingeben.`
 }
+
+/**
+ * QR-Inhalt: die App erkennt an `kind=parent`, dass es ein Elterncode ist (Elterncode und
+ * Einladungscode sind gleich lang). Das Schema `rom2028` ist in der App eingetragen.
+ */
+export function parentCodeQrPayload(code: string) {
+  return `rom2028://join?code=${code}&kind=parent`
+}
