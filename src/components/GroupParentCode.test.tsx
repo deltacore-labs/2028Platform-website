@@ -7,6 +7,8 @@ import { ApiError } from '../lib/api'
 const fetchCode = vi.fn()
 const rotateCode = vi.fn()
 const createIfMissing = vi.fn()
+const toDataUrl = vi.fn()
+vi.mock('qrcode', () => ({ default: { toDataURL: (...a: unknown[]) => toDataUrl(...a) } }))
 vi.mock('../api/groups', () => ({
   fetchGroupParentCode: (...a: unknown[]) => fetchCode(...a),
   rotateGroupParentCode: (...a: unknown[]) => rotateCode(...a),
@@ -29,17 +31,41 @@ beforeEach(() => {
   fetchCode.mockReset()
   rotateCode.mockReset()
   createIfMissing.mockReset()
+  toDataUrl.mockReset()
+  toDataUrl.mockResolvedValue('data:image/png;base64,AAA')
 })
 
 describe('GroupParentCode', () => {
-  it('zeigt vorhandenen Code als 123-456 ohne QR-Code und ohne Neuerzeugung', async () => {
+  it('zeigt vorhandenen Code als 123-456 mit QR-Code und ohne Neuerzeugung', async () => {
     fetchCode.mockResolvedValue('123456')
     renderCard()
     expect(await screen.findByText('123-456')).toBeInTheDocument()
     expect(screen.getByText('Elterncode')).toBeInTheDocument()
     expect(screen.getByLabelText('Elterncode 1 2 3 4 5 6')).toBeInTheDocument()
-    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    expect(await screen.findByRole('img', { name: 'QR-Code für Eltern der Gruppe Gruppe Nord' })).toHaveAttribute(
+      'src',
+      'data:image/png;base64,AAA',
+    )
     expect(createIfMissing).not.toHaveBeenCalled()
+  })
+
+  it('kodiert den QR-Code als Eltern-Link mit kind=parent', async () => {
+    fetchCode.mockResolvedValue('123456')
+    renderCard()
+    await screen.findByRole('img', { name: /QR-Code für Eltern/ })
+    expect(toDataUrl).toHaveBeenCalledWith(
+      'rom2028://join?code=123456&kind=parent',
+      expect.objectContaining({ errorCorrectionLevel: 'M', margin: 4 }),
+    )
+  })
+
+  it('zeigt den Code weiter, wenn der QR-Code nicht erzeugt werden kann', async () => {
+    fetchCode.mockResolvedValue('123456')
+    toDataUrl.mockRejectedValue(new Error('kaputt'))
+    renderCard()
+    expect(await screen.findByText('123-456')).toBeInTheDocument()
+    await waitFor(() => expect(toDataUrl).toHaveBeenCalled())
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
   })
 
   it('erzeugt bei null genau einmal automatisch einen Code (ifMissing)', async () => {
@@ -83,6 +109,9 @@ describe('GroupParentCode', () => {
     expect(dialog).toHaveTextContent('Der bisherige Code funktioniert danach nicht mehr. Eltern, die schon verknüpft sind, bleiben es.')
     await user.click(screen.getByRole('button', { name: 'Neuen Code erzeugen' }))
     expect(await screen.findByText('654-321')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(toDataUrl).toHaveBeenLastCalledWith('rom2028://join?code=654321&kind=parent', expect.anything()),
+    )
     expect(rotateCode).toHaveBeenCalledTimes(1)
     expect(rotateCode).toHaveBeenCalledWith('g1')
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()

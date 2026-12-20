@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { INVITE_CODE_LENGTH } from './inviteCode'
-import { formatParentCode, isParentCode, PARENT_CODE_LENGTH, parentCodeShareText } from './parentCode'
+import { formatParentCode, isParentCode, PARENT_CODE_LENGTH, parentCodeQrPayload, parentCodeShareText } from './parentCode'
 
 describe('parentCode', () => {
   it('hat 6 Stellen, genau wie der Einladungscode', () => {
@@ -33,5 +33,9 @@ describe('parentCode', () => {
     expect(parentCodeShareText('Gruppe Nord', '123456')).toBe(
       'Elterncode für Gruppe Nord: 123-456. In der App beim ersten Start „Ich bin Elternteil“ antippen und den Code eingeben.',
     )
+  })
+
+  it('baut den QR-Inhalt als Link mit kind=parent', () => {
+    expect(parentCodeQrPayload('123456')).toBe('rom2028://join?code=123456&kind=parent')
   })
 })
