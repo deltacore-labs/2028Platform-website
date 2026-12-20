@@ -214,7 +214,7 @@ export function LocationPicker({ value, onChange }: {
           placeholder="Ort oder Adresse suchen…" enterKeyHint="search"
           className="min-w-0 flex-1 bg-surface text-ink rounded-lg px-4 py-3 border border-hairline-strong text-[16px] focus:outline-none focus:border-primary transition-colors placeholder:text-muted-soft" />
         <button type="submit" disabled={query.trim().length < 2 || isSearching}
-          className="min-h-12 rounded-lg bg-primary px-4 text-[14px] font-medium text-white active:scale-[0.98] disabled:opacity-40">
+          className="min-h-12 rounded-lg bg-primary px-4 text-[14px] font-medium text-on-primary active:scale-[0.98] disabled:opacity-40">
           {isSearching ? 'Suche…' : 'Suchen'}
         </button>
       </form>
@@ -231,7 +231,7 @@ export function LocationPicker({ value, onChange }: {
       )}
       <div className="relative overflow-hidden rounded-xl border border-hairline-strong">
         <div ref={mapElementRef} className="h-[280px] w-full bg-canvas" aria-label="Karte zur Auswahl des Veranstaltungsorts" />
-        {!value && <div className="pointer-events-none absolute inset-x-4 top-4 z-[500] rounded-lg bg-white/95 px-3 py-2 text-center text-[13px] text-body">Suche zuerst nach einem Ort.</div>}
+        {!value && <div className="pointer-events-none absolute inset-x-4 top-4 z-[500] rounded-lg bg-surface/95 px-3 py-2 text-center text-[13px] text-body">Suche zuerst nach einem Ort.</div>}
       </div>
       {value && (
         <div className="flex items-start justify-between gap-3 rounded-lg bg-canvas px-3 py-2.5">

@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 
 export const inputClass =
   'w-full bg-surface text-ink rounded-lg px-3 py-2.5 border border-hairline-strong text-[15px] focus:outline-none focus:border-primary transition-colors placeholder:text-muted-soft'
 export const primaryButtonClass =
-  'min-h-10 bg-primary hover:bg-primary-deep disabled:opacity-40 text-white text-[14px] font-medium px-4 py-2 rounded-pill transition-colors'
+  'min-h-10 bg-primary hover:bg-primary-deep disabled:opacity-40 text-on-primary text-[14px] font-medium px-4 py-2 rounded-pill transition-colors'
 export const secondaryButtonClass =
   'min-h-10 border border-hairline-strong bg-surface hover:bg-band disabled:opacity-40 text-ink text-[14px] font-medium px-4 py-2 rounded-pill transition-colors'
 export const cardClass = 'bg-surface border border-hairline rounded-xl p-4 md:p-6'
@@ -37,7 +37,7 @@ export function Toggle({ checked, onChange, label, disabled }: {
         checked ? 'bg-primary' : 'bg-hairline-strong'
       }`}
     >
-      <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-6' : 'translate-x-1'}`} />
+      <span className={`inline-block h-5 w-5 rounded-full shadow transition-transform ${checked ? 'translate-x-6 bg-on-primary' : 'translate-x-1 bg-white'}`} />
     </button>
   )
 }
@@ -96,8 +96,8 @@ export function ConfirmButton({ label, confirmLabel, question, onConfirm, pendin
 export function Badge({ children, color }: { children: ReactNode; color: string }) {
   return (
     <span
-      className="inline-flex items-center rounded-pill border px-2 py-0.5 text-[11px] font-semibold"
-      style={{ color, borderColor: `${color}55`, backgroundColor: `${color}14` }}
+      className="status-badge inline-flex items-center rounded-pill border px-2 py-0.5 text-[11px] font-semibold"
+      style={{ '--badge-color': color, borderColor: `${color}55`, backgroundColor: `${color}14` } as CSSProperties}
     >
       {children}
     </span>

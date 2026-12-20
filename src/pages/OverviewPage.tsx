@@ -491,7 +491,7 @@ export function OverviewPage() {
               <button
                 type="button"
                 onClick={() => setShowCreateDiocese(true)}
-                className="mt-3 rounded-pill bg-primary px-4 py-2 text-[13px] font-medium text-white hover:bg-primary-deep"
+                className="mt-3 rounded-pill bg-primary px-4 py-2 text-[13px] font-medium text-on-primary hover:bg-primary-deep"
               >
                 Erstes Bistum anlegen
               </button>
@@ -734,7 +734,7 @@ export function OverviewPage() {
               <button
                 type="submit"
                 disabled={newPersonName.trim().length < 2 || createPersonMutation.isPending}
-                className="rounded-pill bg-primary px-5 py-2 text-[13px] font-medium text-white hover:bg-primary-deep disabled:opacity-40"
+                className="rounded-pill bg-primary px-5 py-2 text-[13px] font-medium text-on-primary hover:bg-primary-deep disabled:opacity-40"
               >
                 {createPersonMutation.isPending ? 'Wird angelegt…' : 'Person anlegen'}
               </button>
@@ -781,7 +781,7 @@ export function OverviewPage() {
               <button
                 type="submit"
                 disabled={newGroupName.trim().length < 2 || createGroupMutation.isPending}
-                className="rounded-pill bg-primary px-5 py-2 text-[13px] font-medium text-white hover:bg-primary-deep disabled:opacity-40"
+                className="rounded-pill bg-primary px-5 py-2 text-[13px] font-medium text-on-primary hover:bg-primary-deep disabled:opacity-40"
               >
                 {createGroupMutation.isPending ? 'Wird angelegt…' : 'Gruppe anlegen'}
               </button>
@@ -824,7 +824,7 @@ export function OverviewPage() {
               <button
                 type="submit"
                 disabled={newDioceseName.trim().length < 2 || !dioceseIdFromName(newDioceseName) || createDioceseMutation.isPending}
-                className="rounded-pill bg-primary px-5 py-2 text-[13px] font-medium text-white hover:bg-primary-deep disabled:opacity-40"
+                className="rounded-pill bg-primary px-5 py-2 text-[13px] font-medium text-on-primary hover:bg-primary-deep disabled:opacity-40"
               >
                 {createDioceseMutation.isPending ? 'Wird angelegt…' : 'Bistum anlegen'}
               </button>

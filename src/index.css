@@ -112,7 +112,7 @@
     width: 10px;
     height: 10px;
     border-radius: 999px;
-    background: #fff;
+    background: rgb(var(--c-on-primary, 255 255 255));
   }
 
   .leaflet-marker-icon {
@@ -183,7 +183,29 @@
   body.printing-invite {
     background: #fff;
   }
+  html[data-scheme='dark'] {
+    background: #fff;
+  }
   @page {
     margin: 12mm;
   }
+}
+
+/* Dunkler Modus: Status-Farben stehen in src/theme/darkOverrides.js (Tailwind-Plugin).
+   Hier nur, was kein Tailwind-Klassenname ist. */
+html[data-scheme='dark'] .leaflet-tile-pane {
+  /* Kartenkacheln abdunkeln (Standard-Kacheln gibt es nur hell); Marker und Bedienelemente bleiben. */
+  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9);
+}
+html[data-scheme='dark'] .leaflet-container {
+  background: rgb(var(--c-canvas));
+}
+
+/* Quiz-Badges: die Farbe kommt aus dem Code (`--badge-color`); im dunklen Modus wird sie
+   aufgehellt, damit sie auf dunklen Flächen lesbar bleibt. */
+.status-badge {
+  color: var(--badge-color);
+}
+html[data-scheme='dark'] .status-badge {
+  color: color-mix(in srgb, var(--badge-color) 50%, white);
 }

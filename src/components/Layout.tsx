@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { signOut } from 'firebase/auth'
+import { ColorSchemeToggle } from './ColorSchemeToggle'
 import { auth } from '../lib/firebase'
 import { fetchEmergencyReports } from '../api/emergency'
 import { useAuth } from '../context/AuthContext'
@@ -215,7 +216,7 @@ export function Layout() {
 
       <button
         type="button"
-        className={`fixed inset-0 z-20 bg-ink/25 transition-opacity duration-200 md:hidden ${
+        className={`fixed inset-0 z-20 bg-black/40 transition-opacity duration-200 md:hidden ${
           mobileMenuOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
         }`}
         onClick={() => setMobileMenuOpen(false)}
@@ -231,7 +232,7 @@ export function Layout() {
       >
         <div className="flex items-center justify-between px-5 pb-4 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] md:pt-5">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary text-white ">
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary text-on-primary ">
               <span className="font-display text-[22px] leading-none">✞</span>
             </div>
             <div className="min-w-0">
@@ -285,7 +286,7 @@ export function Layout() {
                           item.icon === 'emergency' && activeEmergencyCount > 0
                             ? 'bg-red-600 text-white'
                             : isActive
-                              ? 'bg-primary text-white'
+                              ? 'bg-primary text-on-primary'
                               : 'bg-band text-ink-nav group-hover:text-ink'
                         }`}>
                           <Icon name={item.icon} />
@@ -311,6 +312,7 @@ export function Layout() {
         </nav>
 
         <div className="border-t border-hairline p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] md:pb-3">
+          <ColorSchemeToggle className="mb-2" />
           <div className="rounded-xl border border-hairline bg-surface p-2 ">
             <div className="flex items-center gap-2.5 px-1 py-1">
               <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-strong text-[12px] font-semibold text-ink">

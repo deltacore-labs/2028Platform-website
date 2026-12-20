@@ -1,3 +1,6 @@
+import plugin from 'tailwindcss/plugin'
+import { darkOverrideRules } from './src/theme/darkOverrides.js'
+
 /** @type {import('tailwindcss').Config} */
 // Das Design ist wechselbar (Admin → Darstellung). Die Werte stehen in src/theme/themes.ts;
 // SAP (DESIGN.md) ist das Standard-Design. Hier stehen nur die Token-Namen.
@@ -8,6 +11,7 @@ const colorTokens = [
   'band', 'band-blue', 'band-lavender',
   'ink', 'ink-warm', 'ink-lead', 'ink-list', 'ink-nav', 'body', 'muted', 'muted-soft',
   'hairline', 'hairline-soft', 'hairline-strong',
+  'on-primary',
 ]
 const sansStack = ['var(--font-sans)']
 
@@ -31,5 +35,6 @@ export default {
       },
     },
   },
-  plugins: [],
+  // Dunkler Modus: Status-Farben (Rot, Grün, Amber, …) – siehe src/theme/darkOverrides.js.
+  plugins: [plugin(({ addBase }) => addBase(darkOverrideRules()))],
 }

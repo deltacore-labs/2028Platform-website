@@ -3,6 +3,7 @@ import { signInWithEmailAndPassword } from 'firebase/auth'
 import { useNavigate } from 'react-router-dom'
 import { auth } from '../lib/firebase'
 import { signInWithPasskey } from '../lib/passkey'
+import { ColorSchemeToggle } from '../components/ColorSchemeToggle'
 
 export function LoginPage() {
   const [email, setEmail] = useState('')
@@ -46,11 +47,12 @@ export function LoginPage() {
 
   return (
     <div className="min-h-screen bg-canvas flex items-center justify-center px-4">
+      <ColorSchemeToggle className="absolute right-4 top-4 w-[132px]" />
 
       <div className="relative w-full max-w-sm">
         {/* Logo mark */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-white mb-4">
+          <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-on-primary mb-4">
             <span className="text-base">✞</span>
           </div>
           <h1 className="font-display text-[32px] leading-tight text-ink" style={{ fontWeight: 500 }}>
@@ -69,7 +71,7 @@ export function LoginPage() {
             type="button"
             onClick={handlePasskey}
             disabled={anyLoading}
-            className="w-full flex items-center justify-center gap-2.5 bg-primary hover:bg-primary-deep disabled:opacity-50 text-white font-medium py-2.5 rounded-pill text-[15px] transition-colors mb-5"
+            className="w-full flex items-center justify-center gap-2.5 bg-primary hover:bg-primary-deep disabled:opacity-50 text-on-primary font-medium py-2.5 rounded-pill text-[15px] transition-colors mb-5"
           >
             {passkeyLoading ? (
               <span className="inline-block w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
@@ -129,7 +131,7 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={anyLoading}
-              className="w-full bg-primary hover:bg-primary-deep disabled:opacity-50 text-white font-medium py-2.5 rounded-pill text-[15px] transition-colors mt-2"
+              className="w-full bg-primary hover:bg-primary-deep disabled:opacity-50 text-on-primary font-medium py-2.5 rounded-pill text-[15px] transition-colors mt-2"
             >
               {loading ? 'Anmelden…' : 'Anmelden'}
             </button>

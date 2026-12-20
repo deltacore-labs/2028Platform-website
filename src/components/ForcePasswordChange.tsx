@@ -57,7 +57,7 @@ export function ForcePasswordChange() {
 
       <div className="relative w-full max-w-sm">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-white mb-4">
+          <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-on-primary mb-4">
             <span className="text-base">✞</span>
           </div>
           <h1
@@ -111,7 +111,7 @@ export function ForcePasswordChange() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-primary hover:bg-primary-deep disabled:opacity-50 text-white font-medium py-2.5 rounded-pill text-[15px] transition-colors mt-2"
+              className="w-full bg-primary hover:bg-primary-deep disabled:opacity-50 text-on-primary font-medium py-2.5 rounded-pill text-[15px] transition-colors mt-2"
             >
               {loading ? 'Speichern…' : 'Passwort speichern'}
             </button>

@@ -66,7 +66,7 @@ export function LocationsPage() {
         </div>
         <textarea value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Beschreibung (optional)" rows={2} className="w-full bg-surface rounded-lg px-4 py-3 border border-hairline-strong resize-none" />
         <div className="flex gap-2">
-          <button onClick={() => saveMutation.mutate()} disabled={!valid || saveMutation.isPending} className="bg-primary text-white px-5 py-2.5 rounded-pill disabled:opacity-40">
+          <button onClick={() => saveMutation.mutate()} disabled={!valid || saveMutation.isPending} className="bg-primary text-on-primary px-5 py-2.5 rounded-pill disabled:opacity-40">
             {saveMutation.isPending ? 'Speichern…' : 'Speichern'}
           </button>
           {editingId && <button onClick={() => { setEditingId(null); setForm(emptyForm) }} className="px-4 py-2 text-muted">Abbrechen</button>}

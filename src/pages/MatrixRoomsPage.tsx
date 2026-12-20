@@ -116,7 +116,7 @@ function LeaderAssignment({ room, users, saving, error, onSave, onCancel }: Assi
           type="button"
           onClick={() => onSave(draft.filter(uid => leaderIds.has(uid)))}
           disabled={saving}
-          className="bg-primary hover:bg-primary-deep disabled:opacity-40 text-white text-[14px] font-medium px-4 py-2 rounded-pill transition-colors"
+          className="bg-primary hover:bg-primary-deep disabled:opacity-40 text-on-primary text-[14px] font-medium px-4 py-2 rounded-pill transition-colors"
         >
           {saving ? 'Speichern…' : 'Zuordnung speichern'}
         </button>
@@ -233,7 +233,7 @@ export function MatrixRoomsPage() {
             className={`px-5 py-2.5 rounded-pill text-[15px] font-medium transition-colors ${
               showForm
                 ? 'bg-surface border border-hairline-strong text-ink hover:bg-canvas'
-                : 'bg-primary hover:bg-primary-deep text-white'
+                : 'bg-primary hover:bg-primary-deep text-on-primary'
             }`}
           >
             {showForm ? 'Abbrechen' : '+ Neuer Raum'}
@@ -302,7 +302,7 @@ export function MatrixRoomsPage() {
             <button
               onClick={() => createMutation.mutate()}
               disabled={!canCreate}
-              className="bg-primary hover:bg-primary-deep disabled:opacity-40 text-white text-[15px] font-medium px-5 py-2.5 rounded-pill transition-colors"
+              className="bg-primary hover:bg-primary-deep disabled:opacity-40 text-on-primary text-[15px] font-medium px-5 py-2.5 rounded-pill transition-colors"
             >
               {createMutation.isPending ? 'Anlegen…' : 'Raum anlegen'}
             </button>

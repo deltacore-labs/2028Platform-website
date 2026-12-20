@@ -13,6 +13,9 @@ vi.mock('firebase/auth', () => ({ signOut: (...a: unknown[]) => signOut(...a) })
 vi.mock('../lib/firebase', () => ({ auth: { name: 'auth-mock' } }))
 vi.mock('../api/emergency', () => ({ fetchEmergencyReports: vi.fn().mockResolvedValue([]) }))
 vi.mock('./EmergencyAlert', () => ({ EmergencyAlert: () => null }))
+vi.mock('../context/ThemeContext', () => ({
+  useTheme: () => ({ colorSchemePreference: 'system', setColorSchemePreference: vi.fn() }),
+}))
 vi.mock('./ForcePasswordChange', () => ({ ForcePasswordChange: () => <div>FORCE-PW</div> }))
 
 import { Layout } from './Layout'
@@ -44,6 +47,12 @@ describe('Layout', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'Abmelden' }))
     expect(signOut).toHaveBeenCalledTimes(1)
     expect(signOut).toHaveBeenCalledWith({ name: 'auth-mock' })
+  })
+
+  it('bietet die Wahl der Darstellung (System, Hell, Dunkel) in der Seitenleiste an', () => {
+    renderLayout('admin')
+    expect(screen.getByRole('radiogroup', { name: 'Darstellung' })).toBeInTheDocument()
+    expect(screen.getAllByRole('radio').map(r => r.getAttribute('aria-label'))).toEqual(['System', 'Hell', 'Dunkel'])
   })
 
   it.each(Object.keys(VISIBLE) as UserRole[])('Navigation für %s zeigt nur erlaubte Einträge', role => {

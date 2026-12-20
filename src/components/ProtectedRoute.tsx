@@ -13,7 +13,7 @@ export function ProtectedRoute({ children, requiredRole }: Props) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
         <div className="text-gray-400">Laden…</div>
       </div>
     )
@@ -30,7 +30,7 @@ export function ProtectedRoute({ children, requiredRole }: Props) {
   if (requiredRole === 'admin' && appUser?.role !== 'admin') {
     if (redirectDeniedMalteser) return redirectDeniedMalteser
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
         <div className="text-red-700 bg-red-50 border border-red-200 rounded-xl p-6 text-center">
           <p className="font-semibold text-lg">Zugriff verweigert</p>
           <p className="text-sm mt-1 text-red-500">Diese Seite ist nur für Administratoren.</p>
@@ -42,7 +42,7 @@ export function ProtectedRoute({ children, requiredRole }: Props) {
   if (requiredRole === 'dioceseAdmin' && !(appUser?.role === 'miniteam' && appUser.isDioceseAdmin)) {
     if (redirectDeniedMalteser) return redirectDeniedMalteser
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
         <div className="text-red-700 bg-red-50 border border-red-200 rounded-xl p-6 text-center">
           <p className="font-semibold text-lg">Zugriff verweigert</p>
           <p className="text-sm mt-1 text-red-500">Diese Seite ist nur für Bistums-Admins.</p>
@@ -54,7 +54,7 @@ export function ProtectedRoute({ children, requiredRole }: Props) {
   if (requiredRole === 'miniteam' && appUser?.role !== 'miniteam' && appUser?.role !== 'admin') {
     if (redirectDeniedMalteser) return redirectDeniedMalteser
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
         <div className="text-red-700 bg-red-50 border border-red-200 rounded-xl p-6 text-center">
           <p className="font-semibold text-lg">Zugriff verweigert</p>
           <p className="text-sm mt-1 text-red-500">Diese Seite ist nur für das Miniteam.</p>
@@ -71,7 +71,7 @@ export function ProtectedRoute({ children, requiredRole }: Props) {
   ) {
     if (redirectDeniedMalteser) return redirectDeniedMalteser
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
         <div className="text-red-700 bg-red-50 border border-red-200 rounded-xl p-6 text-center">
           <p className="font-semibold text-lg">Zugriff verweigert</p>
           <p className="text-sm mt-1 text-red-500">Diese Seite ist nur für Leitende und Miniteam.</p>
@@ -87,7 +87,7 @@ export function ProtectedRoute({ children, requiredRole }: Props) {
     appUser?.role !== 'admin'
   ) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
         <div className="text-red-700 bg-red-50 border border-red-200 rounded-xl p-6 text-center">
           <p className="font-semibold text-lg">Zugriff verweigert</p>
           <p className="text-sm mt-1 text-red-500">Diese Seite ist nur für das Einsatzteam.</p>

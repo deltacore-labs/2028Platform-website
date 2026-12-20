@@ -162,7 +162,7 @@ export function GroupsPage() {
             <button
               onClick={() => createMutation.mutate()}
               disabled={newGroupName.trim().length < 2 || (isAdmin && !newDioceseId) || createMutation.isPending}
-              className="bg-primary hover:bg-primary-deep disabled:opacity-40 text-white text-[15px] font-medium px-5 py-2.5 rounded-pill transition-colors shrink-0"
+              className="bg-primary hover:bg-primary-deep disabled:opacity-40 text-on-primary text-[15px] font-medium px-5 py-2.5 rounded-pill transition-colors shrink-0"
             >
               {createMutation.isPending ? 'Anlegen…' : 'Anlegen'}
             </button>
@@ -220,7 +220,7 @@ export function GroupsPage() {
                 <button
                   onClick={() => updateMutation.mutate({ id: g.id, name: editName.trim(), dioceseId: editDioceseId || undefined })}
                   disabled={editName.trim().length < 2 || (isAdmin && !editDioceseId) || updateMutation.isPending}
-                  className="text-[13px] bg-primary hover:bg-primary-deep disabled:opacity-40 text-white px-3 py-1.5 rounded-pill transition-colors font-medium"
+                  className="text-[13px] bg-primary hover:bg-primary-deep disabled:opacity-40 text-on-primary px-3 py-1.5 rounded-pill transition-colors font-medium"
                 >
                   {updateMutation.isPending ? '…' : 'Speichern'}
                 </button>
