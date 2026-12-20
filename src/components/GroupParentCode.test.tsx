@@ -32,21 +32,21 @@ beforeEach(() => {
 })
 
 describe('GroupParentCode', () => {
-  it('zeigt vorhandenen Code als 1234-5678 ohne QR-Code und ohne Neuerzeugung', async () => {
-    fetchCode.mockResolvedValue('12345678')
+  it('zeigt vorhandenen Code als 123-456 ohne QR-Code und ohne Neuerzeugung', async () => {
+    fetchCode.mockResolvedValue('123456')
     renderCard()
-    expect(await screen.findByText('1234-5678')).toBeInTheDocument()
+    expect(await screen.findByText('123-456')).toBeInTheDocument()
     expect(screen.getByText('Elterncode')).toBeInTheDocument()
-    expect(screen.getByLabelText('Elterncode 1 2 3 4 5 6 7 8')).toBeInTheDocument()
+    expect(screen.getByLabelText('Elterncode 1 2 3 4 5 6')).toBeInTheDocument()
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
     expect(createIfMissing).not.toHaveBeenCalled()
   })
 
   it('erzeugt bei null genau einmal automatisch einen Code (ifMissing)', async () => {
     fetchCode.mockResolvedValue(null)
-    createIfMissing.mockResolvedValue('11223344')
+    createIfMissing.mockResolvedValue('112233')
     renderCard()
-    expect(await screen.findByText('1122-3344')).toBeInTheDocument()
+    expect(await screen.findByText('112-233')).toBeInTheDocument()
     expect(createIfMissing).toHaveBeenCalledTimes(1)
     expect(createIfMissing).toHaveBeenCalledWith('g1')
     expect(rotateCode).not.toHaveBeenCalled()
@@ -54,27 +54,27 @@ describe('GroupParentCode', () => {
 
   it('bei Fehler der Auto-Erzeugung: Fehlerzustand, keine Schleife, „Erneut versuchen“ versucht es erneut', async () => {
     fetchCode.mockResolvedValue(null)
-    createIfMissing.mockRejectedValueOnce(new ApiError('Server kaputt', 500)).mockResolvedValueOnce('11223344')
+    createIfMissing.mockRejectedValueOnce(new ApiError('Server kaputt', 500)).mockResolvedValueOnce('112233')
     const { user } = renderCard()
     expect(await screen.findByRole('alert')).toHaveTextContent('Server kaputt')
     expect(createIfMissing).toHaveBeenCalledTimes(1)
     await user.click(screen.getByRole('button', { name: 'Erneut versuchen' }))
-    expect(await screen.findByText('1122-3344')).toBeInTheDocument()
+    expect(await screen.findByText('112-233')).toBeInTheDocument()
     expect(createIfMissing).toHaveBeenCalledTimes(2)
   })
 
   it('bei Ladefehler: „Erneut versuchen“ lädt neu', async () => {
-    fetchCode.mockRejectedValueOnce(new ApiError('Offline', 500)).mockResolvedValueOnce('12345678')
+    fetchCode.mockRejectedValueOnce(new ApiError('Offline', 500)).mockResolvedValueOnce('123456')
     const { user } = renderCard()
     expect(await screen.findByRole('alert')).toHaveTextContent('Offline')
     await user.click(screen.getByRole('button', { name: 'Erneut versuchen' }))
-    expect(await screen.findByText('1234-5678')).toBeInTheDocument()
+    expect(await screen.findByText('123-456')).toBeInTheDocument()
     expect(createIfMissing).not.toHaveBeenCalled()
   })
 
   it('erneuert erst nach Bestätigung', async () => {
-    fetchCode.mockResolvedValue('12345678')
-    rotateCode.mockResolvedValue('87654321')
+    fetchCode.mockResolvedValue('123456')
+    rotateCode.mockResolvedValue('654321')
     const { user } = renderCard()
     await user.click(await screen.findByRole('button', { name: 'Code erneuern' }))
     expect(rotateCode).not.toHaveBeenCalled()
@@ -82,24 +82,24 @@ describe('GroupParentCode', () => {
     expect(dialog).toHaveTextContent('Neuen Elterncode erzeugen?')
     expect(dialog).toHaveTextContent('Der bisherige Code funktioniert danach nicht mehr. Eltern, die schon verknüpft sind, bleiben es.')
     await user.click(screen.getByRole('button', { name: 'Neuen Code erzeugen' }))
-    expect(await screen.findByText('8765-4321')).toBeInTheDocument()
+    expect(await screen.findByText('654-321')).toBeInTheDocument()
     expect(rotateCode).toHaveBeenCalledTimes(1)
     expect(rotateCode).toHaveBeenCalledWith('g1')
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
   it('Abbrechen erneuert nicht', async () => {
-    fetchCode.mockResolvedValue('12345678')
+    fetchCode.mockResolvedValue('123456')
     const { user } = renderCard()
     await user.click(await screen.findByRole('button', { name: 'Code erneuern' }))
     await user.click(screen.getByRole('button', { name: 'Abbrechen' }))
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(rotateCode).not.toHaveBeenCalled()
-    expect(screen.getByText('1234-5678')).toBeInTheDocument()
+    expect(screen.getByText('123-456')).toBeInTheDocument()
   })
 
   it('kopiert den Teilen-Text', async () => {
-    fetchCode.mockResolvedValue('12345678')
+    fetchCode.mockResolvedValue('123456')
     const writeText = vi.fn().mockResolvedValue(undefined)
     const { user } = renderCard()
     // userEvent.setup() installs its own clipboard stub; override after setup.
@@ -107,7 +107,7 @@ describe('GroupParentCode', () => {
     await user.click(await screen.findByRole('button', { name: 'Kopieren' }))
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
     expect(writeText).toHaveBeenCalledWith(
-      'Elterncode für Gruppe Nord: 1234-5678. In der App beim ersten Start „Ich bin Elternteil“ antippen und den Code eingeben.',
+      'Elterncode für Gruppe Nord: 123-456. In der App beim ersten Start „Ich bin Elternteil“ antippen und den Code eingeben.',
     )
     expect(await screen.findByText('✓ Kopiert')).toBeInTheDocument()
   })

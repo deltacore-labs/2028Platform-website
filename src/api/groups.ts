@@ -62,7 +62,7 @@ export const rotateGroupInviteCode = (groupId: string) =>
     .post<{ invite_code: string }>(`/v1/groups/${groupId}/invite-code`)
     .then(r => parseInviteCode(r.data.invite_code) ?? failInvalidCode())
 
-// Elterncode: genau 8 Ziffern oder null (für die Gruppe wurde noch keiner erzeugt).
+// Elterncode: genau 6 Ziffern oder null (für die Gruppe wurde noch keiner erzeugt).
 function parseParentCode(code: string | null | undefined): string | null {
   if (code == null) return null
   if (!isParentCode(code)) throw new Error('Ungültiger Elterncode vom Server.')
