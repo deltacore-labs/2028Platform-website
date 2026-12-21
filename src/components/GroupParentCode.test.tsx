@@ -16,6 +16,7 @@ vi.mock('../api/groups', () => ({
 }))
 
 import { GroupParentCode } from './GroupParentCode'
+import { parentCodeShareText } from '../lib/parentCode'
 
 function renderCard() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -135,9 +136,7 @@ describe('GroupParentCode', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
     await user.click(await screen.findByRole('button', { name: 'Kopieren' }))
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
-    expect(writeText).toHaveBeenCalledWith(
-      'Elterncode für Gruppe Nord: 123-456. In der App beim ersten Start „Ich bin Elternteil“ antippen und den Code eingeben.',
-    )
+    expect(writeText).toHaveBeenCalledWith(parentCodeShareText('Gruppe Nord', '123456'))
     expect(await screen.findByText('✓ Kopiert')).toBeInTheDocument()
   })
 

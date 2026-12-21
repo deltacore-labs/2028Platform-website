@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { INVITE_CODE_LENGTH } from './inviteCode'
-import { formatParentCode, isParentCode, PARENT_CODE_LENGTH, parentCodeQrPayload, parentCodeShareText } from './parentCode'
+import {
+  DEFAULT_LINK_BASE_URL,
+  formatParentCode,
+  isParentCode,
+  linkBaseUrl,
+  PARENT_CODE_LENGTH,
+  parentCodeQrPayload,
+  parentCodeShareText,
+  parentLink,
+} from './parentCode'
 
 describe('parentCode', () => {
   it('hat 6 Stellen, genau wie der Einladungscode', () => {
@@ -29,10 +38,39 @@ describe('parentCode', () => {
     expect(isParentCode(123456)).toBe(false)
   })
 
-  it('baut den Teilen-Text', () => {
-    expect(parentCodeShareText('Gruppe Nord', '123456')).toBe(
-      'Elterncode für Gruppe Nord: 123-456. In der App beim ersten Start „Ich bin Elternteil“ antippen und den Code eingeben.',
+  it('nimmt rom2028-app.deltacorelabs.de als Link-Basis, wenn nichts gesetzt ist', () => {
+    expect(DEFAULT_LINK_BASE_URL).toBe('https://rom2028-app.deltacorelabs.de')
+    expect(linkBaseUrl(undefined)).toBe('https://rom2028-app.deltacorelabs.de')
+    expect(linkBaseUrl('')).toBe('https://rom2028-app.deltacorelabs.de')
+    expect(linkBaseUrl('   ')).toBe('https://rom2028-app.deltacorelabs.de')
+  })
+
+  it('entfernt abschließende Schrägstriche der Link-Basis', () => {
+    expect(linkBaseUrl('https://links.example.test/')).toBe('https://links.example.test')
+    expect(linkBaseUrl('https://links.example.test//')).toBe('https://links.example.test')
+  })
+
+  it('baut den Elternlink nur aus einem gültigen Code', () => {
+    expect(parentLink('123456')).toBe('https://rom2028-app.deltacorelabs.de/e/123456')
+    expect(parentLink('123456', 'https://links.example.test')).toBe('https://links.example.test/e/123456')
+    expect(parentLink('12345')).toBeNull()
+    expect(parentLink('123-456')).toBeNull()
+    expect(parentLink('../x')).toBeNull()
+  })
+
+  it('baut den Teilen-Text mit Gruppenname, Code und Link', () => {
+    const text = parentCodeShareText('Gruppe Nord', '123456')
+    expect(text).toBe(
+      'Elterncode für Gruppe Nord: 123-456\n\n' +
+        'Link zum Öffnen in der App (ohne App geht es zum Store):\n' +
+        'https://rom2028-app.deltacorelabs.de/e/123456\n\n' +
+        'Oder in der App den Code 123-456 im Feld für den Gruppen-Code eingeben.',
     )
+    expect(text).not.toContain('Ich bin Elternteil')
+  })
+
+  it('lässt den Link im Teilen-Text weg, wenn der Code ungültig ist', () => {
+    expect(parentCodeShareText('Gruppe Nord', '12345')).not.toContain('https://')
   })
 
   it('baut den QR-Inhalt als Link mit kind=parent', () => {
