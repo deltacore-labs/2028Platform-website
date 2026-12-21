@@ -13,9 +13,9 @@ describe('inviteCode', () => {
     expect(INVITE_CODE_LENGTH).toBe(6)
   })
 
-  it('formatiert als 3+3', () => {
-    expect(formatInviteCode('123456')).toBe('123 456')
-    expect(formatInviteCode('000000')).toBe('000 000')
+  it('formatiert als 3-3 mit Bindestrich, wie App und Link-Seite', () => {
+    expect(formatInviteCode('123456')).toBe('123-456')
+    expect(formatInviteCode('000000')).toBe('000-000')
   })
 
   it('lässt ungültige Werte unverändert', () => {
@@ -56,7 +56,7 @@ describe('inviteCode', () => {
 
   it('baut den Teilen-Text mit Gruppenname, Code und Link', () => {
     expect(inviteCodeShareText('Gruppe Nord', '123456')).toBe(
-      'Beitrittscode für Gruppe Nord: 123 456\n\n' +
+      'Beitrittscode für Gruppe Nord: 123-456\n\n' +
         'Link zum Beitreten in der App (ohne App geht es zum Store):\n' +
         'https://rom2028-app.deltacorelabs.de/g/123456\n\n' +
         'Oder in der App beim ersten Start den Code im Feld für den Gruppen-Code eingeben oder den QR-Code scannen.',

@@ -66,7 +66,7 @@ describe('GroupInviteCode', () => {
 
   it('zeigt ohne navigator.share keinen Teilen-Button', async () => {
     renderCard()
-    await screen.findByText('123 456')
+    await screen.findByText('123-456')
     expect(screen.queryByRole('button', { name: 'Teilen' })).not.toBeInTheDocument()
   })
 })

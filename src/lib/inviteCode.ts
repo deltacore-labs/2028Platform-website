@@ -1,7 +1,7 @@
 import { LINK_BASE_URL } from './linkBase'
 
-// Beitrittscodes: genau 6 Ziffern, angezeigt als "123 456", gespeichert/gesendet/im QR-Code
-// ohne Leerzeichen. Gleiches Format wie worker/src/invite-code.ts.
+// Beitrittscodes: genau 6 Ziffern, angezeigt als "123-456" (wie in der App und auf der Link-Seite),
+// gespeichert/gesendet/im QR-Code ohne Trennzeichen. Gleiches Format wie worker/src/invite-code.ts.
 // Die Webseite erzeugt Codes nie selbst (die Muster-Regel "höchstens drei gleiche oder
 // aufeinanderfolgende Ziffern" gilt nur beim Erzeugen im Worker) und prüft hier deshalb
 // kein Muster.
@@ -15,16 +15,16 @@ export function isInviteCode(value: unknown): value is string {
   return typeof value === 'string' && INVITE_CODE_PATTERN.test(value)
 }
 
-/** Entfernt Leerzeichen und Bindestriche; liefert den 8-stelligen Code oder null. */
+/** Entfernt Leerzeichen und Bindestriche; liefert den 6-stelligen Code oder null. */
 export function normalizeInviteCode(input: unknown): string | null {
   if (typeof input !== 'string') return null
   const cleaned = input.replace(/[\s-]/g, '')
   return isInviteCode(cleaned) ? cleaned : null
 }
 
-/** "12345678" -> "1234 5678". Alles, was kein gültiger Code ist, bleibt unverändert. */
+/** "123456" -> "123-456". Alles, was kein gültiger Code ist, bleibt unverändert. */
 export function formatInviteCode(code: string) {
-  return isInviteCode(code) ? `${code.slice(0, GROUP_SIZE)} ${code.slice(GROUP_SIZE)}` : code
+  return isInviteCode(code) ? `${code.slice(0, GROUP_SIZE)}-${code.slice(GROUP_SIZE)}` : code
 }
 
 /** Beitrittslink für einen gültigen 6-stelligen Code, sonst null. */
