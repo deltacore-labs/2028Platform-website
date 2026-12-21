@@ -128,16 +128,47 @@ describe('GroupParentCode', () => {
     expect(screen.getByText('123-456')).toBeInTheDocument()
   })
 
-  it('kopiert den Teilen-Text', async () => {
+  it('kopiert Link und Code zusammen', async () => {
     fetchCode.mockResolvedValue('123456')
     const writeText = vi.fn().mockResolvedValue(undefined)
     const { user } = renderCard()
     // userEvent.setup() installs its own clipboard stub; override after setup.
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
-    await user.click(await screen.findByRole('button', { name: 'Kopieren' }))
+    await user.click(await screen.findByRole('button', { name: 'Link und Code kopieren' }))
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
-    expect(writeText).toHaveBeenCalledWith(parentCodeShareText('Gruppe Nord', '123456'))
+    const text = writeText.mock.calls[0][0] as string
+    expect(text).toBe(parentCodeShareText('Gruppe Nord', '123456'))
+    expect(text).toContain('Gruppe Nord')
+    expect(text).toContain('123-456')
+    expect(text).toContain('https://rom2028-app.deltacorelabs.de/e/123456')
+    expect(text).not.toContain('Ich bin Elternteil')
     expect(await screen.findByText('✓ Kopiert')).toBeInTheDocument()
+  })
+
+  it('zeigt den Elternlink zum Nachlesen', async () => {
+    fetchCode.mockResolvedValue('123456')
+    renderCard()
+    expect(await screen.findByText('https://rom2028-app.deltacorelabs.de/e/123456')).toBeInTheDocument()
+  })
+
+  it('bietet „Teilen“ nur an, wenn der Browser teilen kann', async () => {
+    fetchCode.mockResolvedValue('123456')
+    renderCard()
+    await screen.findByText('123-456')
+    expect(screen.queryByRole('button', { name: 'Teilen' })).not.toBeInTheDocument()
+  })
+
+  it('teilt Link und Code über navigator.share', async () => {
+    fetchCode.mockResolvedValue('123456')
+    const share = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true })
+    try {
+      const { user } = renderCard()
+      await user.click(await screen.findByRole('button', { name: 'Teilen' }))
+      await waitFor(() => expect(share).toHaveBeenCalledWith({ text: parentCodeShareText('Gruppe Nord', '123456') }))
+    } finally {
+      Object.defineProperty(navigator, 'share', { value: undefined, configurable: true })
+    }
   })
 
   it('zeigt bei 403 beim Laden gar nichts an und erzeugt nichts', async () => {
