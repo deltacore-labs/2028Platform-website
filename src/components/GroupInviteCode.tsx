@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { fetchGroupInviteCode, rotateGroupInviteCode } from '../api/groups'
-import { formatInviteCode, inviteCodeShareText } from '../lib/inviteCode'
+import { formatInviteCode, inviteCodeShareText, inviteLink } from '../lib/inviteCode'
 import { copyLabel, useShareText } from '../lib/useShareText'
 import { useQrDataUrl } from '../lib/useQrDataUrl'
 
 // QR-Inhalt des Beitrittscodes = nur die 6 Ziffern ohne Leerzeichen.
-// Hinweis: Beitrittscodes sind Zugangsdaten. Sie werden hier bewusst nie geloggt,
+// Hinweis: Beitrittscodes und Beitrittslinks sind Zugangsdaten. Sie werden hier bewusst nie geloggt,
 // nicht in URLs geschrieben und nicht an Analytics gesendet.
 
 export const inviteCodeQueryKey = (groupId: string) => ['group-invite-code', groupId] as const
@@ -77,6 +77,7 @@ export function GroupInviteCode({ groupId, groupName }: { groupId: string; group
   })
 
   const qr = useQrDataUrl(code)
+  const link = code ? inviteLink(code) : null
 
   const buttonSecondary = 'text-[13px] bg-surface border border-hairline-strong text-body px-3 py-1.5 rounded-pill hover:bg-canvas disabled:opacity-50 transition-colors font-medium'
   const buttonPrimary = 'text-[13px] bg-primary hover:bg-primary-deep disabled:opacity-40 text-on-primary px-3 py-1.5 rounded-pill transition-colors font-medium'
@@ -118,11 +119,17 @@ export function GroupInviteCode({ groupId, groupName }: { groupId: string; group
                   {formatInviteCode(code)}
                 </p>
                 <p className="text-muted text-[13px] mt-1 mb-3">
-                  Teilnehmende geben den Code beim ersten Start der App ein oder scannen den QR-Code und gehören sofort zur Gruppe.
+                  Teilnehmende öffnen den Link, geben den Code beim ersten Start der App ein oder scannen den QR-Code und gehören sofort zur Gruppe.
                 </p>
+                {link && (
+                  <p className="text-[13px] text-body mb-3 break-all">
+                    <span className="text-muted">Beitrittslink: </span>
+                    <span className="font-mono">{link}</span>
+                  </p>
+                )}
                 <div className="flex flex-wrap gap-2">
                   <button onClick={copy} className={buttonSecondary}>
-                    {copyLabel(copyState, 'Kopieren')}
+                    {copyLabel(copyState, 'Link und Code kopieren')}
                   </button>
                   {canShare && (
                     <button onClick={share} className={buttonSecondary}>

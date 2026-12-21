@@ -51,7 +51,7 @@ npm run dev
 | `VITE_FIREBASE_STORAGE_BUCKET` | Firebase Web App Config |
 | `VITE_FIREBASE_MESSAGING_SENDER_ID` | Firebase Web App Config |
 | `VITE_FIREBASE_APP_ID` | Firebase Web App Config |
-| `VITE_LINK_BASE_URL` | Optional. Basis der Elternlinks `<Basis>/e/<Code>`, ohne abschließenden `/`. Default `https://rom2028-app.deltacorelabs.de` |
+| `VITE_LINK_BASE_URL` | Optional. Basis der Eltern- und Beitrittslinks `<Basis>/e/<Code>` bzw. `<Basis>/g/<Code>`, ohne abschließenden `/`. Default `https://rom2028-app.deltacorelabs.de` |
 
 Firebase-Werte sind unter **Firebase Console → Projekteinstellungen → Deine Apps** zu finden.
 

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { formatInviteCode, INVITE_CODE_LENGTH, inviteCodeShareText, isInviteCode, normalizeInviteCode } from './inviteCode'
+import {
+  formatInviteCode,
+  INVITE_CODE_LENGTH,
+  inviteCodeShareText,
+  inviteLink,
+  isInviteCode,
+  normalizeInviteCode,
+} from './inviteCode'
 
 describe('inviteCode', () => {
   it('hat 6 Stellen', () => {
@@ -40,10 +47,23 @@ describe('inviteCode', () => {
     }
   })
 
-  it('baut den Teilen-Text mit Gruppenname und Code', () => {
+  it('baut den Beitrittslink nur aus einem gültigen Code', () => {
+    expect(inviteLink('123456')).toBe('https://rom2028-app.deltacorelabs.de/g/123456')
+    expect(inviteLink('123456', 'https://links.example.test')).toBe('https://links.example.test/g/123456')
+    expect(inviteLink('12345')).toBeNull()
+    expect(inviteLink('123 456')).toBeNull()
+  })
+
+  it('baut den Teilen-Text mit Gruppenname, Code und Link', () => {
     expect(inviteCodeShareText('Gruppe Nord', '123456')).toBe(
       'Beitrittscode für Gruppe Nord: 123 456\n\n' +
-        'In der App beim ersten Start den Code im Feld für den Gruppen-Code eingeben oder den QR-Code scannen.',
+        'Link zum Beitreten in der App (ohne App geht es zum Store):\n' +
+        'https://rom2028-app.deltacorelabs.de/g/123456\n\n' +
+        'Oder in der App beim ersten Start den Code im Feld für den Gruppen-Code eingeben oder den QR-Code scannen.',
     )
+  })
+
+  it('lässt den Link im Teilen-Text weg, wenn der Code ungültig ist', () => {
+    expect(inviteCodeShareText('Gruppe Nord', '12345')).not.toContain('https://')
   })
 })

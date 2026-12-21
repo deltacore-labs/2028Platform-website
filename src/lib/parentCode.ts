@@ -1,4 +1,5 @@
 import { INVITE_CODE_LENGTH } from './inviteCode'
+import { LINK_BASE_URL } from './linkBase'
 
 // Elterncodes: genau 6 Ziffern (so lang wie der Einladungscode), angezeigt als "123-456",
 // gespeichert/gesendet ohne Bindestrich. Der Elterncode ist vom Einladungscode getrennt
@@ -19,19 +20,8 @@ export function formatParentCode(code: string) {
   return isParentCode(code) ? `${code.slice(0, GROUP_SIZE)}-${code.slice(GROUP_SIZE)}` : code
 }
 
-// Elternlink: <Basis>/e/<Code>. Die Seite liegt auf einer Worker-Custom-Domain (App-Repo,
-// worker/src/routes/join-link.ts): mit App öffnet iOS/Android den Link direkt in der App
-// (Universal Link / App Link), ohne App zeigt sie den Code und die Store-Buttons. Sie prüft nur
-// das Format und schlägt nichts nach. Der Link ist trotzdem ein Zugangsdatum wie der Code:
-// nie loggen, nicht in eigene URLs schreiben, nicht an Analytics senden.
-export const DEFAULT_LINK_BASE_URL = 'https://rom2028-app.deltacorelabs.de'
-
-export function linkBaseUrl(raw: string | undefined) {
-  const trimmed = (raw ?? '').trim()
-  return (trimmed || DEFAULT_LINK_BASE_URL).replace(/\/+$/, '')
-}
-
-export const LINK_BASE_URL = linkBaseUrl(import.meta.env.VITE_LINK_BASE_URL)
+// Elternlink: <Basis>/e/<Code>; Basis und Hinweise zum Umgang mit Links in linkBase.ts.
+export { DEFAULT_LINK_BASE_URL, linkBaseUrl, LINK_BASE_URL } from './linkBase'
 
 /** Elternlink für einen gültigen 6-stelligen Code, sonst null. */
 export function parentLink(code: string, base: string = LINK_BASE_URL): string | null {
