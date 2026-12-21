@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   createMatrixRoom,
   deleteMatrixRoom,
+  enforceMatrixRoles,
   fetchMatrixRooms,
   isMatrixRoomsUnavailable,
   setMatrixRoomLeaders,
@@ -10,6 +11,9 @@ import {
 import { fetchAllUsers } from '../api/users'
 import { fetchGroups } from '../api/groups'
 import { fetchDioceses } from '../api/dioceses'
+import { useAuth } from '../context/AuthContext'
+import { friendlyApiError } from '../lib/apiError'
+import { EnforceMatrixRolesDialog } from '../components/EnforceMatrixRolesDialog'
 import type { AppUser, Diocese, Group, MatrixRoom, MatrixRoomKind } from '../types'
 
 const KINDS: MatrixRoomKind[] = ['hotel', 'diocese', 'group']
@@ -180,6 +184,20 @@ export function MatrixRoomsPage() {
     },
   })
 
+  const { appUser } = useAuth()
+  const isAdmin = appUser?.role === 'admin'
+  const [showEnforce, setShowEnforce] = useState(false)
+  const enforceMutation = useMutation({ mutationFn: enforceMatrixRoles })
+  const enforceError = enforceMutation.error
+    ? (enforceMutation.error as { response?: { status?: number } }).response?.status === 503
+      ? 'Matrix-Administration ist auf dem Server nicht konfiguriert.'
+      : friendlyApiError(enforceMutation.error, 'Die Rollen konnten nicht durchgesetzt werden.')
+    : null
+  function closeEnforce() {
+    enforceMutation.reset()
+    setShowEnforce(false)
+  }
+
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteMatrixRoom(id),
     onSuccess: (_, id) => {
@@ -227,6 +245,15 @@ export function MatrixRoomsPage() {
             {!roomsQuery.isLoading && !roomsQuery.error && ` · ${rooms.length} gesamt`}
           </p>
         </div>
+        <div className="flex items-center gap-2">
+        {isAdmin && (
+          <button
+            onClick={() => setShowEnforce(true)}
+            className="px-4 py-2.5 rounded-pill text-[15px] font-medium bg-surface border border-hairline-strong text-ink hover:bg-canvas transition-colors"
+          >
+            Rollen durchsetzen
+          </button>
+        )}
         {!unavailable && !roomsQuery.error && (
           <button
             onClick={() => setShowForm(v => !v)}
@@ -239,7 +266,19 @@ export function MatrixRoomsPage() {
             {showForm ? 'Abbrechen' : '+ Neuer Raum'}
           </button>
         )}
+        </div>
       </div>
+
+      {showEnforce && (
+        <EnforceMatrixRolesDialog
+          isPending={enforceMutation.isPending}
+          result={enforceMutation.data ?? null}
+          error={enforceError}
+          onCancel={closeEnforce}
+          onConfirm={() => enforceMutation.mutate()}
+          onClose={closeEnforce}
+        />
+      )}
 
       <p className="text-[13px] text-muted bg-surface border border-hairline rounded-xl px-4 py-3 mb-6">
         Nur Leiter erhalten Zugang zum Matrix-Chat. Das Miniteam kann nicht zugeordnet werden.

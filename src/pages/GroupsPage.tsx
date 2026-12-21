@@ -13,6 +13,8 @@ import { useAuth } from '../context/AuthContext'
 import { fetchDioceses } from '../api/dioceses'
 import { GroupInviteCode, inviteCodeQueryKey } from '../components/GroupInviteCode'
 import { GroupParentCode } from '../components/GroupParentCode'
+import { GroupAccommodation } from '../components/GroupAccommodation'
+import { GroupStatusPosts } from '../components/GroupStatusPosts'
 import type { Group } from '../types'
 
 export function GroupsPage() {
@@ -306,6 +308,12 @@ export function GroupsPage() {
 
                 {/* Parent code */}
                 {canManageInviteCode && <GroupParentCode groupId={g.id} groupName={g.name} />}
+
+                {/* Status posts */}
+                {canManageInviteCode && <GroupStatusPosts groupId={g.id} groupName={g.name} />}
+
+                {/* Accommodation */}
+                {canManageInviteCode && <GroupAccommodation groupId={g.id} groupName={g.name} />}
 
                 {/* Members */}
                 <div>
