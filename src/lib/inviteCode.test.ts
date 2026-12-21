@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatInviteCode, INVITE_CODE_LENGTH, isInviteCode, normalizeInviteCode } from './inviteCode'
+import { formatInviteCode, INVITE_CODE_LENGTH, inviteCodeShareText, isInviteCode, normalizeInviteCode } from './inviteCode'
 
 describe('inviteCode', () => {
   it('hat 6 Stellen', () => {
@@ -38,5 +38,12 @@ describe('inviteCode', () => {
       expect(isInviteCode(code)).toBe(true)
       expect(normalizeInviteCode(code)).toBe(code)
     }
+  })
+
+  it('baut den Teilen-Text mit Gruppenname und Code', () => {
+    expect(inviteCodeShareText('Gruppe Nord', '123456')).toBe(
+      'Beitrittscode für Gruppe Nord: 123 456\n\n' +
+        'In der App beim ersten Start den Code im Feld für den Gruppen-Code eingeben oder den QR-Code scannen.',
+    )
   })
 })

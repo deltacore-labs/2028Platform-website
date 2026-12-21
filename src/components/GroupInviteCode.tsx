@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { fetchGroupInviteCode, rotateGroupInviteCode } from '../api/groups'
-import { formatInviteCode } from '../lib/inviteCode'
+import { formatInviteCode, inviteCodeShareText } from '../lib/inviteCode'
+import { copyLabel, useShareText } from '../lib/useShareText'
 import { useQrDataUrl } from '../lib/useQrDataUrl'
 
 // QR-Inhalt des Beitrittscodes = nur die 6 Ziffern ohne Leerzeichen.
@@ -56,7 +57,6 @@ function PrintSheet({ groupName, code, qr, onDone }: {
 export function GroupInviteCode({ groupId, groupName }: { groupId: string; groupName: string }) {
   const queryClient = useQueryClient()
   const [confirmRotate, setConfirmRotate] = useState(false)
-  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const [printing, setPrinting] = useState(false)
 
   const { data: code, isLoading, error, refetch } = useQuery({
@@ -64,6 +64,7 @@ export function GroupInviteCode({ groupId, groupName }: { groupId: string; group
     queryFn: () => fetchGroupInviteCode(groupId),
     retry: false,
   })
+  const { copyState, copy, share, reset: resetCopy, canShare } = useShareText(code ? inviteCodeShareText(groupName, code) : null)
 
   const rotateMutation = useMutation({
     mutationFn: () => rotateGroupInviteCode(groupId),
@@ -71,22 +72,11 @@ export function GroupInviteCode({ groupId, groupName }: { groupId: string; group
       queryClient.setQueryData(inviteCodeQueryKey(groupId), newCode)
       queryClient.invalidateQueries({ queryKey: inviteCodeQueryKey(groupId) })
       setConfirmRotate(false)
-      setCopyState('idle')
+      resetCopy()
     },
   })
 
   const qr = useQrDataUrl(code)
-
-  async function copy() {
-    if (!code) return
-    try {
-      await navigator.clipboard.writeText(code)
-      setCopyState('copied')
-    } catch {
-      setCopyState('failed')
-    }
-    window.setTimeout(() => setCopyState('idle'), 2500)
-  }
 
   const buttonSecondary = 'text-[13px] bg-surface border border-hairline-strong text-body px-3 py-1.5 rounded-pill hover:bg-canvas disabled:opacity-50 transition-colors font-medium'
   const buttonPrimary = 'text-[13px] bg-primary hover:bg-primary-deep disabled:opacity-40 text-on-primary px-3 py-1.5 rounded-pill transition-colors font-medium'
@@ -132,8 +122,13 @@ export function GroupInviteCode({ groupId, groupName }: { groupId: string; group
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <button onClick={copy} className={buttonSecondary}>
-                    {copyState === 'copied' ? '✓ Kopiert' : copyState === 'failed' ? 'Kopieren nicht möglich' : 'Kopieren'}
+                    {copyLabel(copyState, 'Kopieren')}
                   </button>
+                  {canShare && (
+                    <button onClick={share} className={buttonSecondary}>
+                      Teilen
+                    </button>
+                  )}
                   <button onClick={() => setPrinting(true)} disabled={!qr || printing} className={buttonSecondary}>
                     Drucken
                   </button>

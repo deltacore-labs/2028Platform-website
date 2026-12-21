@@ -51,6 +51,7 @@ npm run dev
 | `VITE_FIREBASE_STORAGE_BUCKET` | Firebase Web App Config |
 | `VITE_FIREBASE_MESSAGING_SENDER_ID` | Firebase Web App Config |
 | `VITE_FIREBASE_APP_ID` | Firebase Web App Config |
+| `VITE_LINK_BASE_URL` | Optional. Basis der Elternlinks `<Basis>/e/<Code>`, ohne abschließenden `/`. Default `https://rom2028-app.deltacorelabs.de` |
 
 Firebase-Werte sind unter **Firebase Console → Projekteinstellungen → Deine Apps** zu finden.
 
@@ -89,7 +90,7 @@ Der Deploy baut bewusst neu: Die `VITE_*`-Werte werden zur Build-Zeit ins Bundle
 geschrieben, das Ergebnis aus `check` enthält nur Platzhalter und wird nie deployt.
 
 Benötigte GitHub-Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` sowie
-alle sieben `VITE_*`-Variablen aus der Tabelle oben.
+die sieben Pflicht-`VITE_*`-Variablen aus der Tabelle oben (`VITE_LINK_BASE_URL` ist optional).
 
 ### Smoke-Test
 

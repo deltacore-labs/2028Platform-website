@@ -24,3 +24,11 @@ export function normalizeInviteCode(input: unknown): string | null {
 export function formatInviteCode(code: string) {
   return isInviteCode(code) ? `${code.slice(0, GROUP_SIZE)} ${code.slice(GROUP_SIZE)}` : code
 }
+
+/** Text zum Weitergeben an Teilnehmende. Einen Beitrittslink gibt es (noch) nicht, nur den Code. */
+export function inviteCodeShareText(groupName: string, code: string) {
+  return [
+    `Beitrittscode für ${groupName}: ${formatInviteCode(code)}`,
+    'In der App beim ersten Start den Code im Feld für den Gruppen-Code eingeben oder den QR-Code scannen.',
+  ].join('\n\n')
+}

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createGroupParentCodeIfMissing, fetchGroupParentCode, rotateGroupParentCode } from '../api/groups'
-import { formatParentCode, parentCodeQrPayload, parentCodeShareText } from '../lib/parentCode'
+import { formatParentCode, parentCodeQrPayload, parentCodeShareText, parentLink } from '../lib/parentCode'
+import { copyLabel, useShareText } from '../lib/useShareText'
 import { useQrDataUrl } from '../lib/useQrDataUrl'
 
-// Hinweis: Elterncodes sind Zugangsdaten. Sie werden hier bewusst nie geloggt,
-// nicht in URLs geschrieben und nicht an Analytics gesendet.
+// Hinweis: Elterncodes und Elternlinks sind Zugangsdaten. Sie werden hier bewusst nie geloggt,
+// nicht in eigene URLs geschrieben und nicht an Analytics gesendet.
 
 export const parentCodeQueryKey = (groupId: string) => ['group-parent-code', groupId] as const
 
@@ -22,20 +23,20 @@ function friendlyError(error: unknown) {
 export function GroupParentCode({ groupId, groupName }: { groupId: string; groupName: string }) {
   const queryClient = useQueryClient()
   const [confirmRotate, setConfirmRotate] = useState(false)
-  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
 
   const { data: code, isLoading, error, refetch } = useQuery({
     queryKey: parentCodeQueryKey(groupId),
     queryFn: () => fetchGroupParentCode(groupId),
     retry: false,
   })
+  const { copyState, copy, share, reset: resetCopy, canShare } = useShareText(code ? parentCodeShareText(groupName, code) : null)
 
   const rotateMutation = useMutation({
     mutationFn: () => rotateGroupParentCode(groupId),
     onSuccess: newCode => {
       queryClient.setQueryData(parentCodeQueryKey(groupId), newCode)
       setConfirmRotate(false)
-      setCopyState('idle')
+      resetCopy()
     },
   })
 
@@ -56,6 +57,7 @@ export function GroupParentCode({ groupId, groupName }: { groupId: string; group
 
   // QR-Inhalt trägt die Art „Eltern“, damit der Scan-Button der App ihn vom Beitrittscode unterscheidet.
   const qr = useQrDataUrl(code ? parentCodeQrPayload(code) : null)
+  const link = code ? parentLink(code) : null
 
   // Ohne Berechtigung (403) wird die Karte gar nicht angezeigt.
   if (isForbidden(error) || isForbidden(createMutation.error)) return null
@@ -66,17 +68,6 @@ export function GroupParentCode({ groupId, groupName }: { groupId: string; group
   function retry() {
     if (createMutation.isError) createMutation.mutate()
     else refetch()
-  }
-
-  async function copy() {
-    if (!code) return
-    try {
-      await navigator.clipboard.writeText(parentCodeShareText(groupName, code))
-      setCopyState('copied')
-    } catch {
-      setCopyState('failed')
-    }
-    window.setTimeout(() => setCopyState('idle'), 2500)
   }
 
   const buttonSecondary = 'text-[13px] bg-surface border border-hairline-strong text-body px-3 py-1.5 rounded-pill hover:bg-canvas disabled:opacity-50 transition-colors font-medium'
@@ -115,12 +106,23 @@ export function GroupParentCode({ groupId, groupName }: { groupId: string; group
                 {formatParentCode(code)}
               </p>
               <p className="text-muted text-[13px] mt-1 mb-3">
-                Eltern geben den Code in der App ein oder scannen den QR-Code und sehen dann nur die Status-Meldungen der Leitung. Mit dem Code tritt niemand in die Gruppe ein.
+                Eltern öffnen den Link oder geben den Code in der App ein und sehen dann nur die Status-Meldungen der Leitung. Mit dem Code tritt niemand in die Gruppe ein.
               </p>
+              {link && (
+                <p className="text-[13px] text-body mb-3 break-all">
+                  <span className="text-muted">Elternlink: </span>
+                  <span className="font-mono">{link}</span>
+                </p>
+              )}
               <div className="flex flex-wrap gap-2">
                 <button onClick={copy} className={buttonSecondary}>
-                  {copyState === 'copied' ? '✓ Kopiert' : copyState === 'failed' ? 'Kopieren nicht möglich' : 'Kopieren'}
+                  {copyLabel(copyState, 'Link und Code kopieren')}
                 </button>
+                {canShare && (
+                  <button onClick={share} className={buttonSecondary}>
+                    Teilen
+                  </button>
+                )}
                 {!confirmRotate && (
                   <button onClick={() => { rotateMutation.reset(); setConfirmRotate(true) }} className={buttonSecondary}>
                     Code erneuern
