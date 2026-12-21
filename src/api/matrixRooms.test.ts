@@ -16,6 +16,7 @@ vi.mock('../lib/api', () => ({
 import {
   createMatrixRoom,
   deleteMatrixRoom,
+  enforceMatrixRoles,
   fetchMatrixRooms,
   isMatrixRoomsUnavailable,
   setMatrixRoomLeaders,
@@ -70,5 +71,16 @@ describe('matrixRooms API', () => {
     expect(isMatrixRoomsUnavailable({ response: { status: 500 } })).toBe(false)
     expect(isMatrixRoomsUnavailable(new Error('x'))).toBe(false)
     expect(isMatrixRoomsUnavailable(null)).toBe(false)
+  })
+
+  it('setzt die Rollen per POST durch und liefert gesperrte und fehlgeschlagene Konten', async () => {
+    post.mockResolvedValue({ data: { locked: 2, failed: ['u9'] } })
+    await expect(enforceMatrixRoles()).resolves.toEqual({ locked: 2, failed: ['u9'] })
+    expect(post).toHaveBeenCalledWith('/v1/users/matrix/enforce-roles')
+  })
+
+  it('behandelt ein fehlendes failed-Feld als leere Liste', async () => {
+    post.mockResolvedValue({ data: { locked: 0 } })
+    await expect(enforceMatrixRoles()).resolves.toEqual({ locked: 0, failed: [] })
   })
 })

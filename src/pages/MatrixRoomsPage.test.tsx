@@ -10,6 +10,9 @@ const fetchMatrixRooms = vi.fn()
 const createMatrixRoom = vi.fn()
 const setMatrixRoomLeaders = vi.fn()
 const deleteMatrixRoom = vi.fn()
+const enforceMatrixRoles = vi.fn()
+const useAuth = vi.fn()
+vi.mock('../context/AuthContext', () => ({ useAuth: () => useAuth() }))
 // Abgelehnte Promises laufen nicht durch vi.fn (dessen Ergebnis-Tracking meldet sie als unbehandelt).
 let rejectListWith: Error | null = null
 vi.mock('../api/matrixRooms', async importOriginal => {
@@ -20,6 +23,7 @@ vi.mock('../api/matrixRooms', async importOriginal => {
     createMatrixRoom: (...a: unknown[]) => createMatrixRoom(...a),
     setMatrixRoomLeaders: (...a: unknown[]) => setMatrixRoomLeaders(...a),
     deleteMatrixRoom: (...a: unknown[]) => deleteMatrixRoom(...a),
+    enforceMatrixRoles: (...a: unknown[]) => enforceMatrixRoles(...a),
   }
 })
 const fetchAllUsers = vi.fn()
@@ -56,6 +60,8 @@ function renderPage() {
 describe('MatrixRoomsPage', () => {
   beforeEach(() => {
     rejectListWith = null
+    useAuth.mockReturnValue({ appUser: makeUser('miniteam', { uid: 'me' }) })
+    enforceMatrixRoles.mockReset().mockResolvedValue({ locked: 0, failed: [] })
     fetchMatrixRooms.mockReset().mockResolvedValue([])
     createMatrixRoom.mockReset().mockResolvedValue(room({}))
     setMatrixRoomLeaders.mockReset().mockResolvedValue(room({}))
@@ -193,5 +199,38 @@ describe('MatrixRoomsPage', () => {
     rejectListWith = new ApiError('x', 500)
     renderPage()
     expect(await screen.findByText('Räume konnten nicht geladen werden.')).toBeInTheDocument()
+  })
+
+  describe('Rollen durchsetzen', () => {
+    it('ist nur für Admins sichtbar', async () => {
+      renderPage()
+      await screen.findByRole('button', { name: '+ Neuer Raum' })
+      expect(screen.queryByRole('button', { name: 'Rollen durchsetzen' })).not.toBeInTheDocument()
+    })
+
+    it('führt erst nach Bestätigung aus und zeigt das Ergebnis', async () => {
+      useAuth.mockReturnValue({ appUser: makeUser('admin', { uid: 'me' }) })
+      enforceMatrixRoles.mockResolvedValue({ locked: 3, failed: [] })
+      renderPage()
+      const user = userEvent.setup()
+      await user.click(await screen.findByRole('button', { name: 'Rollen durchsetzen' }))
+      expect(enforceMatrixRoles).not.toHaveBeenCalled()
+      await user.click(screen.getByRole('button', { name: 'Jetzt durchsetzen' }))
+      expect(await screen.findByRole('status')).toHaveTextContent('3 Konten gesperrt.')
+      expect(enforceMatrixRoles).toHaveBeenCalledTimes(1)
+      await user.click(screen.getByRole('button', { name: 'Schließen' }))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('zeigt 503 als Fehler und nicht als Erfolg', async () => {
+      useAuth.mockReturnValue({ appUser: makeUser('admin', { uid: 'me' }) })
+      enforceMatrixRoles.mockRejectedValue(new ApiError('Matrix administration is not configured', 503))
+      renderPage()
+      const user = userEvent.setup()
+      await user.click(await screen.findByRole('button', { name: 'Rollen durchsetzen' }))
+      await user.click(screen.getByRole('button', { name: 'Jetzt durchsetzen' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Matrix-Administration ist auf dem Server nicht konfiguriert.')
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    })
   })
 })

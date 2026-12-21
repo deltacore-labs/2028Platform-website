@@ -66,3 +66,11 @@ export function isMatrixRoomsUnavailable(error: unknown): boolean {
   const status = (error as { response?: { status?: number } } | null)?.response?.status
   return status === 404 || status === 501
 }
+
+export type EnforceRolesResult = { locked: number; failed: string[] }
+
+/** Sperrt alle Matrix-Konten, deren Rolle den Chat nicht nutzen darf (nur Admin; Worker: users.ts). */
+export const enforceMatrixRoles = () =>
+  apiClient
+    .post<{ locked?: number; failed?: string[] }>('/v1/users/matrix/enforce-roles')
+    .then((r): EnforceRolesResult => ({ locked: r.data.locked ?? 0, failed: r.data.failed ?? [] }))
