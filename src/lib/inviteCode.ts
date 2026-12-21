@@ -1,3 +1,5 @@
+import { LINK_BASE_URL } from './linkBase'
+
 // Beitrittscodes: genau 6 Ziffern, angezeigt als "123 456", gespeichert/gesendet/im QR-Code
 // ohne Leerzeichen. Gleiches Format wie worker/src/invite-code.ts.
 // Die Webseite erzeugt Codes nie selbst (die Muster-Regel "höchstens drei gleiche oder
@@ -25,10 +27,17 @@ export function formatInviteCode(code: string) {
   return isInviteCode(code) ? `${code.slice(0, GROUP_SIZE)} ${code.slice(GROUP_SIZE)}` : code
 }
 
-/** Text zum Weitergeben an Teilnehmende. Einen Beitrittslink gibt es (noch) nicht, nur den Code. */
-export function inviteCodeShareText(groupName: string, code: string) {
+/** Beitrittslink für einen gültigen 6-stelligen Code, sonst null. */
+export function inviteLink(code: string, base: string = LINK_BASE_URL): string | null {
+  return isInviteCode(code) ? `${base}/g/${code}` : null
+}
+
+/** Text zum Weitergeben an Teilnehmende: Gruppenname, Code und Beitrittslink. */
+export function inviteCodeShareText(groupName: string, code: string, base: string = LINK_BASE_URL) {
+  const link = inviteLink(code, base)
   return [
     `Beitrittscode für ${groupName}: ${formatInviteCode(code)}`,
-    'In der App beim ersten Start den Code im Feld für den Gruppen-Code eingeben oder den QR-Code scannen.',
+    ...(link ? [`Link zum Beitreten in der App (ohne App geht es zum Store):\n${link}`] : []),
+    'Oder in der App beim ersten Start den Code im Feld für den Gruppen-Code eingeben oder den QR-Code scannen.',
   ].join('\n\n')
 }

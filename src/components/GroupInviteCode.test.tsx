@@ -34,7 +34,7 @@ describe('GroupInviteCode', () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     const { user } = renderCard()
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
-    await user.click(await screen.findByRole('button', { name: 'Kopieren' }))
+    await user.click(await screen.findByRole('button', { name: 'Link und Code kopieren' }))
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(inviteCodeShareText('Gruppe Nord', '123456')))
     expect(await screen.findByText('✓ Kopiert')).toBeInTheDocument()
   })
@@ -43,7 +43,7 @@ describe('GroupInviteCode', () => {
     const writeText = vi.fn().mockRejectedValue(new Error('denied'))
     const { user } = renderCard()
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
-    await user.click(await screen.findByRole('button', { name: 'Kopieren' }))
+    await user.click(await screen.findByRole('button', { name: 'Link und Code kopieren' }))
     expect(await screen.findByText('Kopieren nicht möglich')).toBeInTheDocument()
   })
 
@@ -57,6 +57,11 @@ describe('GroupInviteCode', () => {
     } finally {
       Object.defineProperty(navigator, 'share', { value: undefined, configurable: true })
     }
+  })
+
+  it('zeigt den Beitrittslink zum Nachlesen', async () => {
+    renderCard()
+    expect(await screen.findByText('https://rom2028-app.deltacorelabs.de/g/123456')).toBeInTheDocument()
   })
 
   it('zeigt ohne navigator.share keinen Teilen-Button', async () => {
