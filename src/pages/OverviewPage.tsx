@@ -483,7 +483,7 @@ export function OverviewPage() {
   const largestDiocese = Math.max(1, ...dioceseStats.map(d => d.people))
 
   return (
-    <div className="space-y-6 p-4 md:p-8">
+    <div className="space-y-4 p-4 sm:space-y-6 sm:p-6 xl:p-8">
       <p className="text-[13px] text-muted">
         {ownGroup
           ? `${ownGroup.name} · ${ownDiocese?.name ?? 'Bistum'} · `
@@ -493,17 +493,20 @@ export function OverviewPage() {
       </p>
 
       {/* Kennzahlen */}
-      <div className={`grid grid-cols-2 gap-4 ${isLeader ? 'lg:grid-cols-4' : 'sm:grid-cols-3 xl:grid-cols-5'}`}>
-        {kpis.map(k => (
+      {/* Raster ohne Lücken: 4 Karten 2×2 → 4; 5 Karten 2+2+1 (breit) → 3+2 → 5 */}
+      <div className={`grid gap-3 sm:gap-4 ${isLeader ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-2 md:grid-cols-6 2xl:grid-cols-5'}`}>
+        {kpis.map((k, index) => (
           <div
             key={k.label}
-            className={`rounded-2xl border p-5 ${k.warn ? 'border-red-200 bg-red-50' : 'border-hairline bg-surface'}`}
+            className={`rounded-2xl border p-4 sm:p-5 ${k.warn ? 'border-red-200 bg-red-50' : 'border-hairline bg-surface'} ${
+              isLeader ? '' : index < 3 ? 'md:col-span-2 2xl:col-span-1' : index === 3 ? 'md:col-span-3 2xl:col-span-1' : 'col-span-2 md:col-span-3 2xl:col-span-1'
+            }`}
           >
-            <span className={`grid h-11 w-11 place-items-center rounded-xl ${k.warn ? 'bg-red-600 text-white' : 'bg-band text-ink'}`}>
+            <span className={`grid h-10 w-10 place-items-center rounded-xl sm:h-11 sm:w-11 ${k.warn ? 'bg-red-600 text-white' : 'bg-band text-ink'}`}>
               <KpiIcon name={k.icon} />
             </span>
-            <p className={`mt-6 text-[14px] ${k.warn ? 'text-red-700' : 'text-muted'}`}>{k.label}</p>
-            <p className={`mt-1 font-display text-[30px] font-semibold leading-none tabular-nums ${k.warn ? 'text-red-700' : 'text-ink'}`}>
+            <p className={`mt-4 text-[13px] sm:mt-6 sm:text-[14px] ${k.warn ? 'text-red-700' : 'text-muted'}`}>{k.label}</p>
+            <p className={`mt-1 font-display text-[26px] font-semibold leading-none tabular-nums sm:text-[30px] ${k.warn ? 'text-red-700' : 'text-ink'}`}>
               {k.value}
             </p>
           </div>
@@ -511,13 +514,13 @@ export function OverviewPage() {
       </div>
 
       {/* Rollenverteilung + Vollständigkeit */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <section className="rounded-2xl border border-hairline bg-surface p-6 lg:col-span-2" aria-labelledby="roles-title">
+      <div className="grid gap-4 sm:gap-6 xl:grid-cols-3">
+        <section className="rounded-2xl border border-hairline bg-surface p-5 sm:p-6 xl:col-span-2" aria-labelledby="roles-title">
           <h3 id="roles-title" className="text-[18px] font-semibold text-ink">Rollenverteilung</h3>
           <p className="mt-1 text-[14px] text-muted">
             Wer {isLeader ? 'in deiner Gruppe' : isMiniteam ? 'in deinem Bistum' : 'bei Rom 2028'} welche Rolle hat
           </p>
-          <div className="mt-6 flex flex-col items-center gap-8 sm:flex-row">
+          <div className="mt-6 flex flex-col items-center gap-6 sm:flex-row sm:gap-10">
             <RoleDonut roles={roles} total={totalUsers} />
             <ul className="w-full flex-1 divide-y divide-hairline">
               {roles.map(r => (
@@ -534,12 +537,12 @@ export function OverviewPage() {
           </div>
         </section>
 
-        <section className="rounded-2xl border border-hairline bg-surface p-6" aria-labelledby="completeness-title">
+        <section className="rounded-2xl border border-hairline bg-surface p-5 sm:p-6" aria-labelledby="completeness-title">
           <h3 id="completeness-title" className="text-[18px] font-semibold text-ink">Vollständigkeit</h3>
           <p className="mt-1 text-[14px] text-muted">Was bei Personen noch fehlt</p>
-          <ul className="mt-4 divide-y divide-hairline">
+          <ul className="mt-4 md:grid md:grid-cols-2 md:gap-x-10 xl:block">
             {completeness.map(item => (
-              <li key={item.label} className="flex items-center justify-between py-3.5">
+              <li key={item.label} className="flex items-center justify-between gap-3 border-t border-hairline py-3.5 first:border-t-0 md:[&:nth-child(2)]:border-t-0 xl:[&:nth-child(2)]:border-t">
                 <span className="text-[14px] font-medium text-ink">{item.label}</span>
                 {item.value > 0 ? (
                   <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-[13px] font-semibold tabular-nums text-[#dc2626]">{item.value}</span>
@@ -553,7 +556,7 @@ export function OverviewPage() {
       </div>
 
       {/* Struktur */}
-      <section className="rounded-2xl border border-hairline bg-surface p-6" aria-labelledby="structure-title">
+      <section className="rounded-2xl border border-hairline bg-surface p-5 sm:p-6" aria-labelledby="structure-title">
         <h3 id="structure-title" className="text-[18px] font-semibold text-ink">Struktur</h3>
         <p className="mt-1 text-[14px] text-muted">
           {isLeader ? 'Bistum → eigene Gruppe → Leitung und Mitglieder' : 'Bistümer → Gruppen / Mini-Teams / Malteser → Personen'}
@@ -637,9 +640,9 @@ export function OverviewPage() {
       </section>
 
       {(showDioceseList || visibleGroups.length > 0) && (
-        <div className={`grid items-start gap-6 ${showDioceseList && visibleGroups.length > 0 ? 'lg:grid-cols-3' : ''}`}>
+        <div className={`grid items-start gap-4 sm:gap-6 ${showDioceseList && visibleGroups.length > 0 ? 'xl:grid-cols-3' : ''}`}>
           {showDioceseList && (
-            <section className="rounded-2xl border border-hairline bg-surface p-6" aria-labelledby="dioceses-title">
+            <section className="rounded-2xl border border-hairline bg-surface p-5 sm:p-6" aria-labelledby="dioceses-title">
               <h3 id="dioceses-title" className="text-[18px] font-semibold text-ink">
                 {isMiniteam ? 'Mein Bistum' : 'Bistümer im Detail'}
               </h3>
@@ -667,18 +670,18 @@ export function OverviewPage() {
 
           {visibleGroups.length > 0 && (
             <section
-              className={`overflow-hidden rounded-2xl border border-hairline bg-surface ${showDioceseList ? 'lg:col-span-2' : ''}`}
+              className={`overflow-hidden rounded-2xl border border-hairline bg-surface ${showDioceseList ? 'xl:col-span-2' : ''}`}
               aria-labelledby="groups-title"
             >
-              <h3 id="groups-title" className="px-6 py-5 text-[18px] font-semibold text-ink">Gruppen im Detail</h3>
+              <h3 id="groups-title" className="px-5 py-5 sm:px-6 text-[18px] font-semibold text-ink">Gruppen im Detail</h3>
               <div className="overflow-x-auto">
                 <table className="w-full text-[14px]">
                   <thead className="bg-band">
                     <tr>
-                      <th className="px-6 py-3 text-left text-[12px] font-medium text-muted">Gruppe</th>
-                      <th className="hidden px-6 py-3 text-left text-[12px] font-medium text-muted md:table-cell">Hauptkontakt</th>
-                      <th className="px-6 py-3 text-right text-[12px] font-medium text-muted">Mitglieder</th>
-                      <th className="hidden px-6 py-3 text-right text-[12px] font-medium text-muted sm:table-cell">Leitung</th>
+                      <th className="px-4 py-3 sm:px-6 text-left text-[12px] font-medium text-muted">Gruppe</th>
+                      <th className="hidden px-4 py-3 sm:px-6 text-left text-[12px] font-medium text-muted md:table-cell">Hauptkontakt</th>
+                      <th className="px-4 py-3 sm:px-6 text-right text-[12px] font-medium text-muted">Mitglieder</th>
+                      <th className="hidden px-4 py-3 sm:px-6 text-right text-[12px] font-medium text-muted sm:table-cell">Leitung</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-hairline">
@@ -687,7 +690,7 @@ export function OverviewPage() {
                       const memberCount = usersByGroup.get(g.id) ?? 0
                       return (
                         <tr key={g.id} className="transition-colors hover:bg-canvas">
-                          <td className="px-6 py-3.5">
+                          <td className="px-4 py-3 sm:px-6.5">
                             <div className="flex items-center gap-3">
                               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-band text-[12px] font-semibold text-ink" aria-hidden="true">
                                 {groupInitials(g.name)}
@@ -698,11 +701,11 @@ export function OverviewPage() {
                               </div>
                             </div>
                           </td>
-                          <td className="hidden px-6 py-3.5 text-body md:table-cell">
+                          <td className="hidden px-4 py-3 sm:px-6.5 text-body md:table-cell">
                             {g.leaderName ?? <span className="italic text-muted-soft">Keine Leitung</span>}
                           </td>
-                          <td className="px-6 py-3.5 text-right font-semibold tabular-nums text-ink">{memberCount}</td>
-                          <td className="hidden px-6 py-3.5 text-right sm:table-cell">
+                          <td className="px-4 py-3 sm:px-6.5 text-right font-semibold tabular-nums text-ink">{memberCount}</td>
+                          <td className="hidden px-4 py-3 sm:px-6.5 text-right sm:table-cell">
                             {g.leaderName ? (
                               <span className="rounded-full bg-[#f0faf4] px-2.5 py-0.5 text-[12px] font-medium text-[#166534]">Besetzt</span>
                             ) : (
