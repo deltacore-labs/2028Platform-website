@@ -209,6 +209,7 @@ export function Layout() {
     .slice(0, 2)
     .map(part => part[0]?.toUpperCase())
     .join('') || 'R'
+  const firstName = appUser?.name?.trim().split(/\s+/)[0]
 
   return (
     <div className="flex min-h-dvh bg-canvas">
@@ -230,14 +231,14 @@ export function Layout() {
         }`}
         aria-label="Hauptnavigation"
       >
-        <div className="flex items-center justify-between px-5 pb-4 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] md:pt-5">
+        <div className="flex items-center justify-between px-6 pb-3 pt-[calc(1rem+env(safe-area-inset-top,0px))] md:h-[72px] md:pb-0 md:pt-0">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary text-on-primary ">
-              <span className="font-display text-[22px] leading-none">✞</span>
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary text-on-primary">
+              <span className="font-display text-[20px] leading-none">✞</span>
             </div>
             <div className="min-w-0">
-              <p className="text-[20px] font-medium leading-none text-ink">Rom 2028</p>
-              <p className="mt-1 text-[12px] font-normal text-ink-nav">
+              <p className="text-[19px] font-semibold leading-none text-ink">Rom 2028</p>
+              <p className="mt-1 text-[12px] font-normal text-muted">
                 {role === 'malteser' ? 'Malteser Einsatz' : 'Administration'}
               </p>
             </div>
@@ -254,15 +255,13 @@ export function Layout() {
           </button>
         </div>
 
-        <div className="mx-5 h-px bg-hairline" />
-
-        <nav className="flex-1 overflow-y-auto overscroll-contain px-3 py-4">
+        <nav className="flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-3">
           {visibleSections.map((section, sectionIndex) => (
-            <div key={section.label} className={sectionIndex > 0 ? 'mt-5' : ''}>
-              <p className="mb-1.5 px-3 text-[12px] font-medium text-muted-soft">
+            <div key={section.label} className={sectionIndex > 0 ? 'mt-6' : ''}>
+              <p className="mb-2 px-3 text-[12px] font-semibold text-muted-soft">
                 {section.label}
               </p>
-              <div className="space-y-1">
+              <div className="space-y-0.5">
                 {section.items.map(item => (
                   <NavLink
                     key={item.to}
@@ -271,26 +270,18 @@ export function Layout() {
                     className={({ isActive }) => {
                       const hasEmergency = item.icon === 'emergency' && activeEmergencyCount > 0
 
-                      return `group flex min-h-11 items-center gap-3 rounded-xl border px-3 py-2 text-[14px] font-medium transition-[background-color,border-color,color,box-shadow,transform] duration-150 active:scale-[0.98] ${
+                      return `group flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-[14px] font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.98] ${
                         hasEmergency
-                          ? 'border-red-200 bg-red-50 text-red-700  hover:bg-red-100'
+                          ? 'bg-red-50 text-red-700 hover:bg-red-100'
                           : isActive
-                            ? 'border-transparent bg-band-blue font-medium text-primary'
-                            : 'border-transparent text-ink-nav hover:bg-band hover:text-ink'
+                            ? 'bg-primary/10 text-primary'
+                            : 'text-ink-nav hover:bg-band hover:text-ink'
                       }`
                     }}
                   >
-                    {({ isActive }) => (
+                    {() => (
                       <>
-                        <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-colors ${
-                          item.icon === 'emergency' && activeEmergencyCount > 0
-                            ? 'bg-red-600 text-white'
-                            : isActive
-                              ? 'bg-primary text-on-primary'
-                              : 'bg-band text-ink-nav group-hover:text-ink'
-                        }`}>
-                          <Icon name={item.icon} />
-                        </span>
+                        <Icon name={item.icon} className="h-5 w-5 shrink-0" />
                         <span className="truncate">{item.label}</span>
                         {item.icon === 'emergency' && activeEmergencyCount > 0 ? (
                           <span
@@ -299,8 +290,6 @@ export function Layout() {
                           >
                             {activeEmergencyCount}
                           </span>
-                        ) : isActive ? (
-                          <span className="ml-auto h-4 w-0.5 bg-primary" aria-hidden="true" />
                         ) : null}
                       </>
                     )}
@@ -311,29 +300,28 @@ export function Layout() {
           ))}
         </nav>
 
-        <div className="border-t border-hairline p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] md:pb-3">
-          <ColorSchemeToggle className="mb-2" />
-          <div className="rounded-xl border border-hairline bg-surface p-2 ">
-            <div className="flex items-center gap-2.5 px-1 py-1">
-              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-strong text-[12px] font-semibold text-ink">
+        <div className="p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] md:pb-4">
+          <div className="rounded-2xl bg-band p-4">
+            <div className="mb-3 flex items-center gap-3 md:hidden">
+              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary text-[12px] font-semibold text-on-primary">
                 {initials}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-medium text-ink">{appUser?.name || 'Rom 2028'}</p>
-                <p className="truncate text-[11px] text-muted">{roleLabels[role]}</p>
+                <p className="truncate text-[14px] font-semibold text-ink">{appUser?.name || 'Rom 2028'}</p>
+                <p className="truncate text-[12px] text-muted">{roleLabels[role]}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => signOut(auth)}
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-hairline-soft hover:text-ink"
-                aria-label="Abmelden"
-                title="Abmelden"
-              >
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M10 17l5-5-5-5M15 12H3M14 3h4a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-4" />
-                </svg>
-              </button>
             </div>
+            <ColorSchemeToggle />
+            <button
+              type="button"
+              onClick={() => signOut(auth)}
+              className="mt-2 flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-primary text-[13px] font-semibold text-on-primary hover:bg-primary-deep"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M10 17l5-5-5-5M15 12H3M14 3h4a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-4" />
+              </svg>
+              Abmelden
+            </button>
           </div>
         </div>
       </aside>
@@ -358,6 +346,47 @@ export function Layout() {
             </p>
           </div>
         </div>
+
+        <header className="sticky top-0 z-10 hidden h-[72px] items-center gap-4 border-b border-hairline bg-canvas-soft px-8 md:flex">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[18px] font-semibold leading-tight text-ink">
+              {currentItem?.label || (role === 'malteser' ? 'Malteser Einsatz' : 'Administration')}
+            </p>
+            <p className="truncate text-[13px] text-muted">
+              {firstName ? `Hallo ${firstName}, schön, dass du da bist.` : 'Rom 2028'}
+            </p>
+          </div>
+          {canSeeEmergencies && (
+            <NavLink
+              to="/admin/emergency"
+              className={`relative grid h-10 w-10 shrink-0 place-items-center rounded-full border ${
+                activeEmergencyCount > 0
+                  ? 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
+                  : 'border-hairline text-ink-nav hover:bg-band hover:text-ink'
+              }`}
+              aria-label={activeEmergencyCount > 0 ? `${activeEmergencyCount} offene Notfälle ansehen` : 'Keine offenen Notfälle'}
+              title={activeEmergencyCount > 0 ? `${activeEmergencyCount} offene Notfälle` : 'Keine offenen Notfälle'}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+              </svg>
+              {activeEmergencyCount > 0 && (
+                <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[11px] font-semibold leading-5 text-white" aria-hidden="true">
+                  {activeEmergencyCount}
+                </span>
+              )}
+            </NavLink>
+          )}
+          <div className="flex shrink-0 items-center gap-3 border-l border-hairline pl-4">
+            <div className="grid h-10 w-10 place-items-center rounded-full bg-primary text-[13px] font-semibold text-on-primary" aria-hidden="true">
+              {initials}
+            </div>
+            <div className="hidden min-w-0 lg:block">
+              <p className="max-w-[180px] truncate text-[14px] font-semibold text-ink">{appUser?.name || 'Rom 2028'}</p>
+              <p className="text-[12px] text-muted">{roleLabels[role]}</p>
+            </div>
+          </div>
+        </header>
 
         <Outlet />
       </main>

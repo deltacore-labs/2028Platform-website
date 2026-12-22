@@ -26,6 +26,99 @@ function dioceseIdFromName(name: string) {
     .replace(/^-|-$/g, '')
 }
 
+type KpiIconName = 'people' | 'person' | 'leader' | 'phone' | 'groups' | 'emergency' | 'team' | 'diocese'
+
+interface Kpi {
+  label: string
+  value: number
+  icon: KpiIconName
+  warn?: boolean
+}
+
+interface RoleSlice {
+  label: string
+  count: number
+  color: string
+}
+
+// Abstufungen der Akzentfarbe (wie das Ring-Diagramm der Vorlage). Sie lesen die
+// Design-Variablen, folgen also dem gewählten Design und dem dunklen Modus.
+const SERIES_COLORS = [
+  'rgb(var(--c-primary))',
+  'rgb(var(--c-primary) / 0.55)',
+  'rgb(var(--c-sky))',
+  'rgb(var(--c-ink-lead))',
+  'rgb(var(--c-primary) / 0.25)',
+  'rgb(var(--c-hairline-strong))',
+]
+
+const KPI_ICON_PATHS: Record<KpiIconName, string> = {
+  people: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+  person: 'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
+  leader: 'm12 3 2.7 5.5 6 .9-4.3 4.2 1 6L12 16.8l-5.4 2.8 1-6-4.3-4.2 6-.9L12 3Z',
+  phone: 'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z',
+  groups: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3.5 20v-1.5A4.5 4.5 0 0 1 8 14h2a4.5 4.5 0 0 1 4.5 4.5V20M17.5 10a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM16 13h1.5a4 4 0 0 1 4 4v1',
+  emergency: 'M13 2 4.7 13h6.8l-.5 9L19.3 11h-6.8L13 2Z',
+  team: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z',
+  diocese: 'M12 2v4M10 4h4M5 21V11l7-5 7 5v10M9 21v-5a3 3 0 0 1 6 0v5M3 21h18',
+}
+
+function KpiIcon({ name }: { name: KpiIconName }) {
+  return (
+    <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={KPI_ICON_PATHS[name]} />
+    </svg>
+  )
+}
+
+function groupInitials(name: string) {
+  return name
+    .replace(/^(St\.|Sankt|Hl\.)\s+/i, '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(part => part[0]?.toUpperCase())
+    .join('') || '?'
+}
+
+/** Ring-Diagramm der Rollen; die Summe steht in der Mitte. */
+function RoleDonut({ roles, total }: { roles: RoleSlice[]; total: number }) {
+  const radius = 70
+  const circumference = 2 * Math.PI * radius
+  const slices = roles.filter(r => r.count > 0)
+  let offset = 0
+
+  return (
+    <div className="relative h-[200px] w-[200px] shrink-0">
+      <svg viewBox="0 0 200 200" className="h-full w-full -rotate-90" role="img" aria-label={`Rollenverteilung, ${total} Personen`}>
+        <circle cx="100" cy="100" r={radius} fill="none" stroke="rgb(var(--c-band))" strokeWidth="30" />
+        {total > 0 && slices.map(r => {
+          const length = (r.count / total) * circumference
+          const dash = (
+            <circle
+              key={r.label}
+              cx="100"
+              cy="100"
+              r={radius}
+              fill="none"
+              stroke={r.color}
+              strokeWidth="30"
+              strokeDasharray={`${length} ${circumference - length}`}
+              strokeDashoffset={-offset}
+            />
+          )
+          offset += length
+          return dash
+        })}
+      </svg>
+      <div className="absolute inset-0 grid place-content-center text-center">
+        <p className="text-[13px] text-muted">Personen</p>
+        <p className="font-display text-[28px] font-semibold leading-tight tabular-nums text-ink">{total}</p>
+      </div>
+    </div>
+  )
+}
+
 export function OverviewPage() {
   const queryClient = useQueryClient()
   const { appUser } = useAuth()
@@ -328,37 +421,37 @@ export function OverviewPage() {
     },
   })
 
-  const kpis = isLeader ? [
-    { label: 'Personen', value: totalUsers },
-    { label: 'Teilnehmende', value: participants },
-    { label: 'Leitende', value: leaders },
-    { label: 'Ohne Telefon', value: withoutPhone, warn: withoutPhone > 0 },
+  const kpis: Kpi[] = isLeader ? [
+    { label: 'Personen', value: totalUsers, icon: 'people' },
+    { label: 'Teilnehmende', value: participants, icon: 'person' },
+    { label: 'Leitende', value: leaders, icon: 'leader' },
+    { label: 'Ohne Telefon', value: withoutPhone, icon: 'phone', warn: withoutPhone > 0 },
   ] : isMiniteam ? [
-    { label: 'Personen', value: totalUsers },
-    { label: 'Gruppen', value: totalGroups },
-    { label: 'Aktive Notfälle', value: activeEmergencies, warn: activeEmergencies > 0 },
-    { label: 'Leitende', value: leaders },
-    { label: 'Mini-Team', value: miniteams },
+    { label: 'Personen', value: totalUsers, icon: 'people' },
+    { label: 'Gruppen', value: totalGroups, icon: 'groups' },
+    { label: 'Aktive Notfälle', value: activeEmergencies, icon: 'emergency', warn: activeEmergencies > 0 },
+    { label: 'Leitende', value: leaders, icon: 'leader' },
+    { label: 'Mini-Team', value: miniteams, icon: 'team' },
   ] : [
-    { label: 'Personen', value: totalUsers },
-    { label: 'Gruppen', value: totalGroups },
-    { label: 'Bistümer', value: totalDioceses },
-    { label: 'Aktive Notfälle', value: activeEmergencies, warn: activeEmergencies > 0 },
-    { label: 'Leitende', value: leaders },
+    { label: 'Personen', value: totalUsers, icon: 'people' },
+    { label: 'Gruppen', value: totalGroups, icon: 'groups' },
+    { label: 'Bistümer', value: totalDioceses, icon: 'diocese' },
+    { label: 'Aktive Notfälle', value: activeEmergencies, icon: 'emergency', warn: activeEmergencies > 0 },
+    { label: 'Leitende', value: leaders, icon: 'leader' },
   ]
 
-  const roles = isLeader ? [
-    { label: 'Teilnehmende', count: participants, bar: 'bg-hairline-strong' },
-    { label: 'Geräte ohne Konto', count: anonymousDevices, bar: 'bg-hairline' },
-    { label: 'Leitende', count: leaders, bar: 'bg-[#86efac]' },
+  const roles: RoleSlice[] = (isLeader ? [
+    { label: 'Teilnehmende', count: participants },
+    { label: 'Geräte ohne Konto', count: anonymousDevices },
+    { label: 'Leitende', count: leaders },
   ] : [
-    { label: 'Teilnehmende', count: participants, bar: 'bg-hairline-strong' },
-    { label: 'Geräte ohne Konto', count: anonymousDevices, bar: 'bg-hairline' },
-    { label: 'Leitende', count: leaders, bar: 'bg-[#86efac]' },
-    { label: 'Miniteam', count: miniteams, bar: 'bg-[#c4b5fd]' },
-    { label: 'Malteser', count: malteser, bar: 'bg-red-300' },
-    { label: 'Admin', count: admins, bar: 'bg-canvas-deep' },
-  ]
+    { label: 'Teilnehmende', count: participants },
+    { label: 'Geräte ohne Konto', count: anonymousDevices },
+    { label: 'Leitende', count: leaders },
+    { label: 'Miniteam', count: miniteams },
+    { label: 'Malteser', count: malteser },
+    { label: 'Admin', count: admins },
+  ]).map((role, index) => ({ ...role, color: SERIES_COLORS[index % SERIES_COLORS.length] }))
 
   const completeness = isLeader ? [
     { label: 'Ohne Telefon', value: withoutPhone },
@@ -376,101 +469,100 @@ export function OverviewPage() {
     )
   }
 
-  return (
-    <div className="p-4 md:p-8 space-y-6">
-      {/* Header */}
-      <div>
-        <h2
-          className="font-display text-[32px] text-ink"
-          style={{ fontWeight: 500 }}
-        >
-          Übersicht
-        </h2>
-        <p className="text-muted text-[13px] mt-0.5 tracking-[0.16px]">
-          {ownGroup
-            ? `${ownGroup.name} · ${ownDiocese?.name ?? 'Bistum'} · `
-            : ownDiocese
-              ? `${ownDiocese.name} · `
-              : 'Rom 2028 · '}Aktualisiert alle 30 s
-        </p>
-      </div>
+  const showDioceseList = !isLeader && visibleDioceses.length > 0
+  const dioceseStats = visibleDioceses.map(d => {
+    const dUsers = visibleUsers.filter(u => u.dioceseId === d.id)
+    return {
+      id: d.id,
+      name: d.name,
+      people: dUsers.length,
+      leaders: dUsers.filter(u => u.role === 'leader').length,
+      groups: visibleGroups.filter(g => g.dioceseId === d.id).length,
+    }
+  })
+  const largestDiocese = Math.max(1, ...dioceseStats.map(d => d.people))
 
-      {/* KPI row */}
-      <div className={`grid grid-cols-2 sm:grid-cols-3 gap-3 ${isLeader ? 'md:grid-cols-4' : 'md:grid-cols-5'}`}>
+  return (
+    <div className="space-y-6 p-4 md:p-8">
+      <p className="text-[13px] text-muted">
+        {ownGroup
+          ? `${ownGroup.name} · ${ownDiocese?.name ?? 'Bistum'} · `
+          : ownDiocese
+            ? `${ownDiocese.name} · `
+            : 'Rom 2028 · '}Aktualisiert alle 30 s
+      </p>
+
+      {/* Kennzahlen */}
+      <div className={`grid grid-cols-2 gap-4 ${isLeader ? 'lg:grid-cols-4' : 'sm:grid-cols-3 xl:grid-cols-5'}`}>
         {kpis.map(k => (
           <div
             key={k.label}
-            className={`rounded-xl border p-4 ${k.warn ? 'bg-red-50 border-red-200' : 'bg-surface border-hairline'}`}
+            className={`rounded-2xl border p-5 ${k.warn ? 'border-red-200 bg-red-50' : 'border-hairline bg-surface'}`}
           >
-            <p className={`text-[11px] font-semibold tracking-[0.8px] uppercase mb-1.5 ${k.warn ? 'text-[#dc2626]' : 'text-muted'}`}>
-              {k.label}
-            </p>
-            <p
-              className={`font-display text-[36px] leading-none ${k.warn ? 'text-[#dc2626]' : 'text-ink'}`}
-              style={{ fontWeight: 500 }}
-            >
+            <span className={`grid h-11 w-11 place-items-center rounded-xl ${k.warn ? 'bg-red-600 text-white' : 'bg-band text-ink'}`}>
+              <KpiIcon name={k.icon} />
+            </span>
+            <p className={`mt-6 text-[14px] ${k.warn ? 'text-red-700' : 'text-muted'}`}>{k.label}</p>
+            <p className={`mt-1 font-display text-[30px] font-semibold leading-none tabular-nums ${k.warn ? 'text-red-700' : 'text-ink'}`}>
               {k.value}
             </p>
           </div>
         ))}
       </div>
 
-      {/* Role distribution + Completeness */}
-      <div className="grid md:grid-cols-2 gap-4">
-        <div className="bg-surface border border-hairline rounded-xl p-5">
-          <p className="text-[11px] font-semibold tracking-[0.8px] uppercase text-muted mb-4">
-            Rollenverteilung
+      {/* Rollenverteilung + Vollständigkeit */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <section className="rounded-2xl border border-hairline bg-surface p-6 lg:col-span-2" aria-labelledby="roles-title">
+          <h3 id="roles-title" className="text-[18px] font-semibold text-ink">Rollenverteilung</h3>
+          <p className="mt-1 text-[14px] text-muted">
+            Wer {isLeader ? 'in deiner Gruppe' : isMiniteam ? 'in deinem Bistum' : 'bei Rom 2028'} welche Rolle hat
           </p>
-          <div className="space-y-3">
-            {roles.map(r => (
-              <div key={r.label} className="flex items-center gap-3">
-                <span className="text-[13px] text-body w-20 shrink-0">{r.label}</span>
-                <div className="flex-1 h-2 bg-canvas rounded-pill overflow-hidden">
-                  <div
-                    className={`h-full rounded-pill ${r.bar}`}
-                    style={{ width: totalUsers > 0 ? `${(r.count / totalUsers) * 100}%` : '0%' }}
-                  />
-                </div>
-                <span className="text-[13px] font-medium tabular-nums text-ink w-6 text-right shrink-0">
-                  {r.count}
-                </span>
-              </div>
-            ))}
+          <div className="mt-6 flex flex-col items-center gap-8 sm:flex-row">
+            <RoleDonut roles={roles} total={totalUsers} />
+            <ul className="w-full flex-1 divide-y divide-hairline">
+              {roles.map(r => (
+                <li key={r.label} className="flex items-center gap-3 py-2.5">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: r.color }} aria-hidden="true" />
+                  <span className="flex-1 text-[14px] text-body">{r.label}</span>
+                  <span className="text-[14px] font-semibold tabular-nums text-ink">{r.count}</span>
+                  <span className="w-12 text-right text-[13px] tabular-nums text-muted">
+                    {totalUsers > 0 ? `${Math.round((r.count / totalUsers) * 100)} %` : '–'}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
-        </div>
+        </section>
 
-        <div className="bg-surface border border-hairline rounded-xl p-5">
-          <p className="text-[11px] font-semibold tracking-[0.8px] uppercase text-muted mb-4">
-            Vollständigkeit
-          </p>
-          <div className="space-y-3">
-            {completeness.map(s => (
-              <div key={s.label} className="flex items-center justify-between">
-                <span className="text-[14px] text-body">{s.label}</span>
-                <span
-                  className={`text-[14px] font-medium tabular-nums ${s.value > 0 ? 'text-[#dc2626]' : 'text-[#16a34a]'}`}
-                >
-                  {s.value > 0 ? s.value : '✓'}
-                </span>
-              </div>
+        <section className="rounded-2xl border border-hairline bg-surface p-6" aria-labelledby="completeness-title">
+          <h3 id="completeness-title" className="text-[18px] font-semibold text-ink">Vollständigkeit</h3>
+          <p className="mt-1 text-[14px] text-muted">Was bei Personen noch fehlt</p>
+          <ul className="mt-4 divide-y divide-hairline">
+            {completeness.map(item => (
+              <li key={item.label} className="flex items-center justify-between py-3.5">
+                <span className="text-[14px] font-medium text-ink">{item.label}</span>
+                {item.value > 0 ? (
+                  <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-[13px] font-semibold tabular-nums text-[#dc2626]">{item.value}</span>
+                ) : (
+                  <span className="rounded-full bg-[#f0faf4] px-2.5 py-0.5 text-[13px] font-semibold text-[#166534]">Vollständig</span>
+                )}
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </section>
       </div>
 
-      {/* Org tree */}
-      <div className="bg-surface border border-hairline rounded-xl p-5">
-        <p className="text-[11px] font-semibold tracking-[0.8px] uppercase text-muted mb-1">
-          Struktur
-        </p>
-        <p className="text-[12px] text-muted-soft mb-4">
+      {/* Struktur */}
+      <section className="rounded-2xl border border-hairline bg-surface p-6" aria-labelledby="structure-title">
+        <h3 id="structure-title" className="text-[18px] font-semibold text-ink">Struktur</h3>
+        <p className="mt-1 text-[14px] text-muted">
           {isLeader ? 'Bistum → eigene Gruppe → Leitung und Mitglieder' : 'Bistümer → Gruppen / Mini-Teams / Malteser → Personen'}
         </p>
-        <p className="text-[12px] text-body mb-4">
+        <p className="mb-4 mt-4 text-[13px] text-body">
           Große Bereiche starten kompakt. Klappe sie am Pfeil auf, um alle Namen zu sehen; Personen bleiben einzeln auswählbar und verschiebbar.
         </p>
         {(appUser?.role === 'admin' || appUser?.role === 'miniteam') && (
-          <p className="text-[12px] text-body mb-4">
+          <p className="mb-4 text-[13px] text-body">
             Ziehe Gruppen am Griff auf ein Bistum und Personen auf eine Gruppe, das Mini-Team oder die Malteser.
             Mit L+ weist du die Leiterrolle zu; der Stern markiert den Hauptkontakt.
             Mit P+ legst du Personen ohne Konto an, mit G+ Gruppen und als Admin an der Wurzel weitere Bistümer.
@@ -542,80 +634,89 @@ export function OverviewPage() {
             onSelectPerson={setSelectedPersonId}
           />
         )}
-      </div>
+      </section>
 
-      {/* Diocese detail table */}
-      {!isLeader && visibleDioceses.length > 0 && (
-        <div className="bg-surface border border-hairline rounded-xl overflow-hidden">
-          <div className="px-5 py-4 border-b border-hairline">
-            <p className="text-[11px] font-semibold tracking-[0.8px] uppercase text-muted">
-              {isMiniteam ? 'Mein Bistum' : 'Bistümer im Detail'}
-            </p>
-          </div>
-          <table className="w-full text-[14px]">
-            <thead>
-              <tr className="border-b border-hairline">
-                <th className="text-left px-5 py-2.5 text-[11px] font-semibold tracking-[0.6px] uppercase text-muted">Bistum</th>
-                <th className="text-right px-5 py-2.5 text-[11px] font-semibold tracking-[0.6px] uppercase text-muted">Personen</th>
-                <th className="text-right px-5 py-2.5 text-[11px] font-semibold tracking-[0.6px] uppercase text-muted">Gruppen</th>
-                <th className="text-right px-5 py-2.5 text-[11px] font-semibold tracking-[0.6px] uppercase text-muted hidden md:table-cell">Leitung</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-hairline">
-              {visibleDioceses.map(d => {
-                const dUsers = visibleUsers.filter(u => u.dioceseId === d.id)
-                const dLeaders = dUsers.filter(u => u.role === 'leader').length
-                const dGroups = visibleGroups.filter(g => g.dioceseId === d.id).length
-                return (
-                  <tr key={d.id} className="hover:bg-canvas transition-colors">
-                    <td className="px-5 py-3 font-medium text-ink">{d.name}</td>
-                    <td className="px-5 py-3 text-right tabular-nums text-body">{dUsers.length}</td>
-                    <td className="px-5 py-3 text-right tabular-nums text-body">{dGroups}</td>
-                    <td className="px-5 py-3 text-right tabular-nums text-body hidden md:table-cell">{dLeaders}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {(showDioceseList || visibleGroups.length > 0) && (
+        <div className={`grid items-start gap-6 ${showDioceseList && visibleGroups.length > 0 ? 'lg:grid-cols-3' : ''}`}>
+          {showDioceseList && (
+            <section className="rounded-2xl border border-hairline bg-surface p-6" aria-labelledby="dioceses-title">
+              <h3 id="dioceses-title" className="text-[18px] font-semibold text-ink">
+                {isMiniteam ? 'Mein Bistum' : 'Bistümer im Detail'}
+              </h3>
+              <p className="mt-1 text-[14px] text-muted">Personen je Bistum</p>
+              <ul className="mt-4 divide-y divide-hairline">
+                {dioceseStats.map(d => (
+                  <li key={d.id} className="py-3.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-[14px] font-semibold text-ink">{d.name}</p>
+                        <p className="mt-0.5 text-[12px] text-muted">
+                          {d.groups} {d.groups === 1 ? 'Gruppe' : 'Gruppen'}, {d.leaders} {d.leaders === 1 ? 'Leitung' : 'Leitende'}
+                        </p>
+                      </div>
+                      <span className="text-[14px] font-semibold tabular-nums text-ink">{d.people}</span>
+                    </div>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-band" aria-hidden="true">
+                      <div className="h-full rounded-full bg-primary" style={{ width: `${(d.people / largestDiocese) * 100}%` }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
-      {/* Groups with leaders overview */}
-      {visibleGroups.length > 0 && (
-        <div className="bg-surface border border-hairline rounded-xl overflow-hidden">
-          <div className="px-5 py-4 border-b border-hairline">
-            <p className="text-[11px] font-semibold tracking-[0.8px] uppercase text-muted">
-              Gruppen im Detail
-            </p>
-          </div>
-          <table className="w-full text-[14px]">
-            <thead>
-              <tr className="border-b border-hairline">
-                <th className="text-left px-5 py-2.5 text-[11px] font-semibold tracking-[0.6px] uppercase text-muted">Gruppe</th>
-                <th className="text-left px-5 py-2.5 text-[11px] font-semibold tracking-[0.6px] uppercase text-muted hidden md:table-cell">Hauptkontakt</th>
-                <th className="text-left px-5 py-2.5 text-[11px] font-semibold tracking-[0.6px] uppercase text-muted hidden md:table-cell">Bistum</th>
-                <th className="text-right px-5 py-2.5 text-[11px] font-semibold tracking-[0.6px] uppercase text-muted">Mitglieder</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-hairline">
-              {visibleGroups.map(g => {
-                const diocese = visibleDioceses.find(d => d.id === g.dioceseId)
-                const memberCount = usersByGroup.get(g.id) ?? 0
-                return (
-                  <tr key={g.id} className="hover:bg-canvas transition-colors">
-                    <td className="px-5 py-3 font-medium text-ink">{g.name}</td>
-                    <td className="px-5 py-3 text-body hidden md:table-cell">
-                      {g.leaderName ?? <span className="text-muted-soft italic">Keine Leitung</span>}
-                    </td>
-                    <td className="px-5 py-3 text-body hidden md:table-cell">
-                      {diocese?.name ?? <span className="text-muted-soft">—</span>}
-                    </td>
-                    <td className="px-5 py-3 text-right tabular-nums text-body">{memberCount}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+          {visibleGroups.length > 0 && (
+            <section
+              className={`overflow-hidden rounded-2xl border border-hairline bg-surface ${showDioceseList ? 'lg:col-span-2' : ''}`}
+              aria-labelledby="groups-title"
+            >
+              <h3 id="groups-title" className="px-6 py-5 text-[18px] font-semibold text-ink">Gruppen im Detail</h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-[14px]">
+                  <thead className="bg-band">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-[12px] font-medium text-muted">Gruppe</th>
+                      <th className="hidden px-6 py-3 text-left text-[12px] font-medium text-muted md:table-cell">Hauptkontakt</th>
+                      <th className="px-6 py-3 text-right text-[12px] font-medium text-muted">Mitglieder</th>
+                      <th className="hidden px-6 py-3 text-right text-[12px] font-medium text-muted sm:table-cell">Leitung</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-hairline">
+                    {visibleGroups.map(g => {
+                      const diocese = visibleDioceses.find(d => d.id === g.dioceseId)
+                      const memberCount = usersByGroup.get(g.id) ?? 0
+                      return (
+                        <tr key={g.id} className="transition-colors hover:bg-canvas">
+                          <td className="px-6 py-3.5">
+                            <div className="flex items-center gap-3">
+                              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-band text-[12px] font-semibold text-ink" aria-hidden="true">
+                                {groupInitials(g.name)}
+                              </span>
+                              <div className="min-w-0">
+                                <p className="truncate font-medium text-ink">{g.name}</p>
+                                <p className="truncate text-[12px] text-muted">{diocese?.name ?? 'Kein Bistum'}</p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="hidden px-6 py-3.5 text-body md:table-cell">
+                            {g.leaderName ?? <span className="italic text-muted-soft">Keine Leitung</span>}
+                          </td>
+                          <td className="px-6 py-3.5 text-right font-semibold tabular-nums text-ink">{memberCount}</td>
+                          <td className="hidden px-6 py-3.5 text-right sm:table-cell">
+                            {g.leaderName ? (
+                              <span className="rounded-full bg-[#f0faf4] px-2.5 py-0.5 text-[12px] font-medium text-[#166534]">Besetzt</span>
+                            ) : (
+                              <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[12px] font-medium text-amber-800">Offen</span>
+                            )}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
         </div>
       )}
 
