@@ -217,7 +217,7 @@ export function Layout() {
 
       <button
         type="button"
-        className={`fixed inset-0 z-20 bg-black/40 transition-opacity duration-200 md:hidden ${
+        className={`fixed inset-0 z-20 bg-black/40 transition-opacity duration-200 lg:hidden ${
           mobileMenuOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
         }`}
         onClick={() => setMobileMenuOpen(false)}
@@ -226,12 +226,12 @@ export function Layout() {
       />
 
       <aside
-        className={`admin-sidebar fixed inset-y-0 left-0 z-30 flex w-[272px] shrink-0 flex-col border-r border-hairline bg-canvas-soft  transition-transform duration-200 [transition-timing-function:cubic-bezier(0.32,0.72,0,1)] md:sticky md:top-0 md:h-dvh md:translate-x-0 md:shadow-none ${
+        className={`admin-sidebar fixed inset-y-0 left-0 z-30 flex w-[272px] shrink-0 flex-col border-r border-hairline bg-canvas-soft  transition-transform duration-200 [transition-timing-function:cubic-bezier(0.32,0.72,0,1)] lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0 lg:shadow-none ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
         aria-label="Hauptnavigation"
       >
-        <div className="flex items-center justify-between px-6 pb-3 pt-[calc(1rem+env(safe-area-inset-top,0px))] md:h-[72px] md:pb-0 md:pt-0">
+        <div className="flex items-center justify-between px-6 pb-3 pt-[calc(1rem+env(safe-area-inset-top,0px))] lg:h-[72px] lg:pb-0 lg:pt-0">
           <div className="flex min-w-0 items-center gap-3">
             <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary text-on-primary">
               <span className="font-display text-[20px] leading-none">✞</span>
@@ -246,7 +246,7 @@ export function Layout() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(false)}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-strong hover:text-ink md:hidden"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-strong hover:text-ink lg:hidden"
             aria-label="Menü schließen"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
@@ -300,9 +300,9 @@ export function Layout() {
           ))}
         </nav>
 
-        <div className="p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] md:pb-4">
-          <div className="rounded-2xl bg-band p-4">
-            <div className="mb-3 flex items-center gap-3 md:hidden">
+        <div className="p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] lg:pb-4">
+          <div className="rounded-2xl border border-hairline bg-canvas p-3">
+            <div className="mb-3 flex items-center gap-3 px-1 lg:hidden">
               <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary text-[12px] font-semibold text-on-primary">
                 {initials}
               </div>
@@ -311,11 +311,14 @@ export function Layout() {
                 <p className="truncate text-[12px] text-muted">{roleLabels[role]}</p>
               </div>
             </div>
-            <ColorSchemeToggle />
+            <div className="flex items-center justify-between gap-3 px-1">
+              <span className="text-[13px] text-muted">Darstellung</span>
+              <ColorSchemeToggle />
+            </div>
             <button
               type="button"
               onClick={() => signOut(auth)}
-              className="mt-2 flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-primary text-[13px] font-semibold text-on-primary hover:bg-primary-deep"
+              className="mt-3 flex h-9 w-full items-center gap-2 rounded-lg px-2 text-[13px] font-medium text-ink-nav hover:bg-surface hover:text-ink"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M10 17l5-5-5-5M15 12H3M14 3h4a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-4" />
@@ -327,7 +330,7 @@ export function Layout() {
       </aside>
 
       <main className="min-w-0 flex-1 overflow-auto">
-        <div className="sticky top-0 z-10 flex min-h-[57px] items-center gap-3 border-b border-hairline bg-canvas-soft px-4 pt-[env(safe-area-inset-top,0px)] md:hidden">
+        <div className="sticky top-0 z-10 flex min-h-[57px] items-center gap-3 border-b border-hairline bg-canvas-soft px-4 pt-[env(safe-area-inset-top,0px)] sm:px-6 lg:hidden">
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
@@ -339,15 +342,29 @@ export function Layout() {
               <path d="M4 7h16M4 12h16M4 17h16" />
             </svg>
           </button>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="truncate text-[12px] text-ink-nav">Rom 2028</p>
             <p className="truncate text-[15px] font-medium leading-tight text-ink">
               {currentItem?.label || (role === 'malteser' ? 'Malteser Einsatz' : 'Administration')}
             </p>
           </div>
+          {canSeeEmergencies && activeEmergencyCount > 0 && (
+            <NavLink
+              to="/admin/emergency"
+              className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full border border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+              aria-label={`${activeEmergencyCount} offene Notfälle ansehen`}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+              </svg>
+              <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[11px] font-semibold leading-5 text-white" aria-hidden="true">
+                {activeEmergencyCount}
+              </span>
+            </NavLink>
+          )}
         </div>
 
-        <header className="sticky top-0 z-10 hidden h-[72px] items-center gap-4 border-b border-hairline bg-canvas-soft px-8 md:flex">
+        <header className="sticky top-0 z-10 hidden h-[72px] items-center gap-4 border-b border-hairline bg-canvas-soft px-8 lg:flex">
           <div className="min-w-0 flex-1">
             <p className="truncate text-[18px] font-semibold leading-tight text-ink">
               {currentItem?.label || (role === 'malteser' ? 'Malteser Einsatz' : 'Administration')}
@@ -381,7 +398,7 @@ export function Layout() {
             <div className="grid h-10 w-10 place-items-center rounded-full bg-primary text-[13px] font-semibold text-on-primary" aria-hidden="true">
               {initials}
             </div>
-            <div className="hidden min-w-0 lg:block">
+            <div className="hidden min-w-0 xl:block">
               <p className="max-w-[180px] truncate text-[14px] font-semibold text-ink">{appUser?.name || 'Rom 2028'}</p>
               <p className="text-[12px] text-muted">{roleLabels[role]}</p>
             </div>

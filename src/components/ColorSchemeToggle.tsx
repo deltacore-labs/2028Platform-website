@@ -27,7 +27,7 @@ export function ColorSchemeToggle({ className = '' }: { className?: string }) {
     <div
       role="radiogroup"
       aria-label="Darstellung"
-      className={`flex gap-1 rounded-lg border border-hairline bg-surface p-1 ${className}`}
+      className={`inline-flex gap-0.5 rounded-full bg-band p-0.5 ${className}`}
     >
       {OPTIONS.map((option, index) => {
         const checked = colorSchemePreference === option.value
@@ -42,11 +42,11 @@ export function ColorSchemeToggle({ className = '' }: { className?: string }) {
             tabIndex={checked ? 0 : -1}
             onClick={() => setColorSchemePreference(option.value)}
             onKeyDown={event => onKeyDown(event, index)}
-            className={`grid h-8 flex-1 place-items-center rounded-md transition-colors ${
-              checked ? 'bg-primary text-on-primary' : 'text-muted hover:bg-surface-strong hover:text-ink'
+            className={`grid h-7 min-w-7 flex-1 place-items-center rounded-full transition-colors ${
+              checked ? 'bg-surface text-ink shadow-sm ring-1 ring-hairline' : 'text-muted hover:text-ink'
             }`}
           >
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d={option.icon} />
             </svg>
           </button>
