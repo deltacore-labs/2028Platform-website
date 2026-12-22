@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import '@fontsource-variable/geist/wght.css'
+import '../assets/landing/public.css'
 import appIcon from '../assets/landing/favicon-192.png'
 import { ColorSchemeToggle } from '../components/ColorSchemeToggle'
 
@@ -7,8 +9,8 @@ type LegalPageProps = { kind: 'privacy' | 'imprint' }
 
 function LegalCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-hairline bg-surface p-6  sm:p-8">
-      <h2 className="font-display text-[clamp(1.5rem,3vw,2rem)] font-medium leading-tight text-ink">{title}</h2>
+    <section className="rounded-3xl bg-surface p-6 sm:p-8">
+      <h2 className="font-display text-[clamp(1.5rem,3vw,2rem)] font-medium leading-tight tracking-[-0.035em] text-ink">{title}</h2>
       <div className="legal-copy mt-5 space-y-4 text-[14px] leading-[1.8] text-muted sm:text-[15px]">{children}</div>
     </section>
   )
@@ -135,13 +137,13 @@ export function LegalPage({ kind }: LegalPageProps) {
   const isPrivacy = kind === 'privacy'
 
   return (
-    <div className="min-h-dvh bg-canvas text-ink">
+    <div className="pub text-ink">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2">Zum Inhalt springen</a>
-      <header className="sticky top-0 z-50 border-b border-hairline/80 bg-canvas/90 pt-[env(safe-area-inset-top,0px)] backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-[1080px] items-center justify-between px-5 sm:px-8">
-          <Link to="/" className="flex items-center gap-3" aria-label="Zur Startseite">
-            <img src={appIcon} width="36" height="36" alt="" className="rounded-lg" />
-            <span className="text-[20px] font-medium">Rom 2028</span>
+      <header className="sticky top-0 z-50 bg-canvas/90 pt-[env(safe-area-inset-top,0px)] backdrop-blur-xl">
+        <div className="mx-auto flex h-[76px] max-w-[1080px] items-center justify-between px-5 sm:px-8">
+          <Link to="/" className="pub-logo" aria-label="Zur Startseite">
+            <img src={appIcon} width="32" height="32" alt="" />
+            <span>Rom 2028</span>
           </Link>
           <div className="flex items-center gap-4">
             <ColorSchemeToggle className="hidden w-[132px] sm:flex" />
@@ -152,8 +154,8 @@ export function LegalPage({ kind }: LegalPageProps) {
 
       <main id="main" className="mx-auto max-w-[1080px] px-5 py-16 sm:px-8 sm:py-24">
         <header className="max-w-[760px]">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.17em] text-primary">Rechtliches</p>
-          <h1 className="mt-5 font-display text-[clamp(2.25rem,6vw,3.5625rem)] font-bold leading-[1.1]">{isPrivacy ? 'Datenschutz' : 'Impressum'}</h1>
+          <span className="pub-chip">Rechtliches</span>
+          <h1 className="mt-5 font-display text-[clamp(2.5rem,6vw,4.5rem)] font-medium leading-[1.02] tracking-[-0.05em]">{isPrivacy ? 'Datenschutz' : 'Impressum'}</h1>
           <p className="mt-7 max-w-[650px] text-[17px] leading-[1.7] text-muted">{isPrivacy ? 'Hier erfährst du, welche Daten bei der Nutzung dieser Website und der App Rom 2028 verarbeitet werden.' : 'Angaben zum Anbieter dieser Website und der App Rom 2028.'}</p>
           <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-hairline pt-5 text-[11px] font-medium uppercase tracking-[0.12em] text-muted">
             <span>Stand: 7. November 2026</span>
@@ -161,7 +163,7 @@ export function LegalPage({ kind }: LegalPageProps) {
           </div>
         </header>
 
-        <div className="my-12 rounded-2xl bg-navy p-6 text-[14px] leading-[1.8] text-white/70 sm:p-8 sm:text-[15px]">
+        <div className="my-12 rounded-3xl bg-navy p-6 text-[14px] leading-[1.8] text-white/70 sm:p-8 sm:text-[15px]">
           {isPrivacy
             ? <p><strong className="text-white">Kurzfassung:</strong> Wir setzen auf Datensparsamkeit. Die Website verwendet keine Cookies, keine Werbung und kein eigenes Nutzertracking. In der App werden nur Daten verarbeitet, die für Konto, Organisation, Kommunikation, Benachrichtigungen und Notfallhilfe erforderlich sind.</p>
             : <p><strong className="text-white">Kurz gesagt:</strong> Rom 2028 wird als privates, nicht-kommerzielles Projekt entwickelt. Bei Fragen erreichst du uns am schnellsten per E-Mail.</p>}
@@ -169,14 +171,14 @@ export function LegalPage({ kind }: LegalPageProps) {
 
         <div className="grid gap-5">{isPrivacy ? <PrivacyContent /> : <ImprintContent />}</div>
 
-        <p className="mt-8 rounded-2xl border border-hairline px-5 py-4 text-[12px] leading-[1.7] text-muted">
+        <p className="mt-8 rounded-2xl bg-surface px-5 py-4 text-[12px] leading-[1.7] text-muted">
           {isPrivacy
             ? 'Diese Datenschutzerklärung berücksichtigt die derzeit im Projekt eingesetzten Funktionen und Dienste. Sie sollte vor Veröffentlichung und bei technischen Änderungen erneut geprüft werden.'
             : 'Hinweis: Kontaktdaten und Anbieterangaben wurden auf Grundlage der bereitgestellten Referenzseiten übernommen.'}
         </p>
       </main>
 
-      <footer className="border-t border-hairline px-5 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] pt-8 sm:px-8">
+      <footer className="px-5 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] pt-8 sm:px-8">
         <div className="mx-auto flex max-w-[1080px] flex-col gap-4 text-[11px] text-muted sm:flex-row sm:items-center sm:justify-between">
           <span>© 2026 Rom 2028</span>
           <div className="flex gap-5">

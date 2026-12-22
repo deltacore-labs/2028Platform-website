@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { signInWithEmailAndPassword } from 'firebase/auth'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { auth } from '../lib/firebase'
 import { signInWithPasskey } from '../lib/passkey'
+import '@fontsource-variable/geist/wght.css'
+import '../assets/landing/public.css'
+import appIcon from '../assets/landing/favicon-192.png'
 import { ColorSchemeToggle } from '../components/ColorSchemeToggle'
 
 export function LoginPage() {
@@ -46,98 +49,93 @@ export function LoginPage() {
   const anyLoading = loading || passkeyLoading
 
   return (
-    <div className="min-h-screen bg-canvas flex items-center justify-center px-4">
-      <ColorSchemeToggle className="absolute right-4 top-4 w-[132px]" />
+    <div className="pub flex min-h-dvh flex-col">
+      <header className="mx-auto flex h-[76px] w-full max-w-[1280px] items-center justify-between px-6">
+        <Link to="/" className="pub-logo" aria-label="Zur Startseite">
+          <img src={appIcon} width="32" height="32" alt="" />
+          <span>Rom 2028</span>
+        </Link>
+        <ColorSchemeToggle className="w-[132px]" />
+      </header>
 
-      <div className="relative w-full max-w-sm">
-        {/* Logo mark */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-on-primary mb-4">
-            <span className="text-base">✞</span>
+      <main className="flex flex-1 items-center justify-center px-4 pb-16">
+        <div className="w-full max-w-[420px]">
+          <div className="mb-8 text-center">
+            <span className="pub-chip">Teambereich</span>
+            <h1 className="mt-5 text-[44px] font-medium leading-none tracking-[-0.05em] text-ink">Anmelden</h1>
+            <p className="mt-3 text-[16px] text-muted">Für Leitung, Organisation und Einsatzteam von Rom 2028.</p>
           </div>
-          <h1 className="font-display text-[32px] leading-tight text-ink" style={{ fontWeight: 500 }}>
-            Rom 2028
-          </h1>
-          <p className="text-muted text-[13px] mt-1 tracking-[0.6px] uppercase font-medium">
-            Teambereich
+
+          <div className="rounded-3xl bg-surface p-7 sm:p-8">
+            <button
+              type="button"
+              onClick={handlePasskey}
+              disabled={anyLoading}
+              className="pub-pill w-full"
+            >
+              {passkeyLoading ? (
+                <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+              ) : (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="8" cy="8" r="4" />
+                  <path d="M20 21v-1a4 4 0 0 0-4-4h-2" />
+                  <path d="M16 11l1.5 1.5L20 10" />
+                </svg>
+              )}
+              Mit Passkey anmelden
+            </button>
+
+            <div className="my-6 flex items-center gap-3">
+              <div className="h-px flex-1 bg-hairline-strong/60" />
+              <span className="text-[12px] font-medium uppercase tracking-[0.4px] text-muted">oder</span>
+              <div className="h-px flex-1 bg-hairline-strong/60" />
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label htmlFor="login-email" className="mb-1.5 block text-[13px] font-medium text-ink">E-Mail</label>
+                <input
+                  id="login-email"
+                  type="email"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  required
+                  disabled={anyLoading}
+                  className="w-full rounded-xl border border-hairline-strong bg-canvas px-4 py-3 text-[15px] text-ink transition-colors placeholder:text-muted-soft focus:border-ink focus:outline-none focus:ring-0 disabled:opacity-50"
+                  placeholder="name@bistum.de"
+                />
+              </div>
+              <div>
+                <label htmlFor="login-password" className="mb-1.5 block text-[13px] font-medium text-ink">Passwort</label>
+                <input
+                  id="login-password"
+                  type="password"
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  required
+                  disabled={anyLoading}
+                  className="w-full rounded-xl border border-hairline-strong bg-canvas px-4 py-3 text-[15px] text-ink transition-colors placeholder:text-muted-soft focus:border-ink focus:outline-none focus:ring-0 disabled:opacity-50"
+                  placeholder="••••••••"
+                />
+              </div>
+
+              {error && (
+                <p role="alert" className="rounded-xl border border-red-100 bg-red-50 px-3 py-2.5 text-[13px] text-[#dc2626]">
+                  {error}
+                </p>
+              )}
+
+              <button type="submit" disabled={anyLoading} className="pub-pill mt-2 w-full">
+                {loading ? 'Anmelden…' : 'Anmelden'}
+              </button>
+            </form>
+          </div>
+
+          <p className="mt-6 text-center text-[13px] text-muted">
+            <Link to="/" className="underline underline-offset-4 hover:text-ink">← Zur Startseite</Link>
           </p>
         </div>
-
-        {/* Card */}
-        <div className="bg-surface border border-hairline rounded-2xl p-8 ">
-
-          {/* Passkey button */}
-          <button
-            type="button"
-            onClick={handlePasskey}
-            disabled={anyLoading}
-            className="w-full flex items-center justify-center gap-2.5 bg-primary hover:bg-primary-deep disabled:opacity-50 text-on-primary font-medium py-2.5 rounded-pill text-[15px] transition-colors mb-5"
-          >
-            {passkeyLoading ? (
-              <span className="inline-block w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-            ) : (
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="8" cy="8" r="4" />
-                <path d="M20 21v-1a4 4 0 0 0-4-4h-2" />
-                <path d="M16 11l1.5 1.5L20 10" />
-              </svg>
-            )}
-            Mit Passkey anmelden
-          </button>
-
-          {/* Divider */}
-          <div className="flex items-center gap-3 mb-5">
-            <div className="flex-1 h-px bg-hairline" />
-            <span className="text-[12px] text-muted tracking-[0.4px] uppercase font-medium">oder</span>
-            <div className="flex-1 h-px bg-hairline" />
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-[13px] font-medium text-body mb-1.5 tracking-[0.16px]">
-                E-Mail
-              </label>
-              <input
-                type="email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                required
-                disabled={anyLoading}
-                className="w-full bg-surface text-ink rounded-lg px-4 py-3 border border-hairline-strong text-[15px] focus:outline-none focus:border-primary focus:ring-0 transition-colors placeholder:text-muted-soft disabled:opacity-50"
-                placeholder="name@bistum.de"
-              />
-            </div>
-            <div>
-              <label className="block text-[13px] font-medium text-body mb-1.5 tracking-[0.16px]">
-                Passwort
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                required
-                disabled={anyLoading}
-                className="w-full bg-surface text-ink rounded-lg px-4 py-3 border border-hairline-strong text-[15px] focus:outline-none focus:border-primary focus:ring-0 transition-colors placeholder:text-muted-soft disabled:opacity-50"
-                placeholder="••••••••"
-              />
-            </div>
-
-            {error && (
-              <p className="text-[#dc2626] text-[13px] bg-red-50 border border-red-100 rounded-lg px-3 py-2.5">
-                {error}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={anyLoading}
-              className="w-full bg-primary hover:bg-primary-deep disabled:opacity-50 text-on-primary font-medium py-2.5 rounded-pill text-[15px] transition-colors mt-2"
-            >
-              {loading ? 'Anmelden…' : 'Anmelden'}
-            </button>
-          </form>
-        </div>
-      </div>
+      </main>
     </div>
   )
 }
